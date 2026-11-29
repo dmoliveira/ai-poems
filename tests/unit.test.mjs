@@ -3902,6 +3902,67 @@ test('Rahim-attributed dohas retain the 1926 scan readings, uncertainty and righ
   assert.match(execFileSync('python3', ['scripts/import-rahim-hindi.py', '--check'], { encoding: 'utf8' }), /Verified 4 readings/);
 });
 
+test('Browne 1918 Persian saqi-nama preserves its complete scan reading and attribution caveats', () => {
+  const poem = poems.find(item => item.id === 'tahirih-saqi-nama-1918');
+  assert.ok(poem);
+  assert.equal(poems.filter(item => item.authorId === 'tahirih').length, 1);
+  assert.equal(poem.title, 'بیا ساقیا ده یکی جام می');
+  assert.equal(poem.title, poem.text.split('\n')[0]);
+  assert.equal(poem.author, 'Táhirih');
+  assert.equal(poem.authorOriginal, 'طاهره');
+  assert.equal(poem.uncertainAttribution, true);
+  assert.equal(poem.language, 'Persian');
+  assert.equal(poem.lang, 'fa');
+  assert.equal(poem.direction, 'rtl');
+  assert.equal(poem.country, 'Iran');
+  assert.equal(poem.creationPlace, undefined);
+  assert.equal(poem.year, 1918);
+  assert.match(poem.yearLabel, /1918 printing.*composition date unknown/);
+  assert.equal(poem.form, 'Mathnawi (Saqi-nama)');
+  assert.deepEqual(poem.themes, []);
+  assert.deepEqual(poem.translations, []);
+  assert.equal(lineCount(poem), 114);
+  assert.deepEqual(poem.text.split('\n\n').map(block => block.split('\n').length), Array(57).fill(2));
+  assert.equal(poem.text.split('\n\n').at(-1), 'ز جام محبت کرم کن می‌م\nفنایم اگر بخش خود هستیم');
+  assert.equal(createHash('sha256').update(poem.text).digest('hex'), '8e71edde264f43c213a5e638884863e6868a520cccb03cfa99decc4071c00114');
+  assert.match(poem.context, /one manuscript in 1892.*attributed both.*handwriting.*could not guarantee either claim/s);
+  assert.match(poem.context, /no other copy.*one printed witness.*not a critical text/s);
+  assert.match(poem.context, /مرا مدار = ندارم.*پریشان مدارم.*main reading is retained/);
+  assert.match(poem.context, /numbered prose footnotes are not verse/);
+  assert.match(poem.context, /2026 reception study.*different attributed ghazal.*not this saqi-nama.*no broad-circulation claim/);
+  assert.match(poem.context, /1918 date identifies the printing, not composition.*Iran is an associated place/);
+  assert.match(poem.rights, /public domain in the United States.*scan is linked, not republished.*No modern translation/);
+  assert.match(poem.source, /#page=394$/);
+  assert.match(poem.contextSource, /poets\.iranicaonline\.org/);
+  assert.ok(filterPoems([poem], { language: 'Persian', readable: 'Persian', query: 'بیا ساقیا' }).includes(poem));
+  assert.ok(filterPoems([poem], { query: 'ایاغی کرم کن' }).includes(poem));
+
+  const reader = renderPoem(poem, poems, '/ai-poems/');
+  assert.ok(reader.includes(`class="verse" lang="fa" dir="rtl">${escapeHtml(poem.text)}`));
+  assert.ok(reader.includes('Attribution: <strong><a href="/ai-poems/poets/tahirih/">Táhirih</a></strong>'));
+  assert.ok(reader.includes(escapeHtml(poem.source)));
+  assert.ok(reader.includes(escapeHtml(poem.contextSource)));
+  assert.ok(poemCard(poem, '/ai-poems/').includes('Traditionally attributed to Táhirih'));
+  const schema = JSON.parse(reader.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+  assert.equal(schema.author, undefined);
+
+  const fold = text => text.normalize('NFKC').toLowerCase()
+    .replace(/[\u064a\u0649]/gu, 'ی').replace(/\u0643/gu, 'ک')
+    .replace(/[^\p{L}\p{M}\p{N}]/gu, '');
+  const full = fold(poem.text);
+  const opening = fold(poem.text.split('\n').slice(0, 2).join(''));
+  for (const other of poems.filter(item => item.id !== poem.id)) {
+    for (const text of [other.text, ...other.translations.map(item => item.text)]) {
+      const candidate = fold(text);
+      assert.ok(!candidate.includes(opening), `${poem.id} opening overlaps ${other.id}`);
+      if (Math.min(full.length, candidate.length) >= 40) {
+        assert.ok(!candidate.includes(full) && !full.includes(candidate), `${poem.id} overlaps ${other.id}`);
+      }
+    }
+  }
+  assert.match(execFileSync('python3', ['scripts/import-tahirih-saqi-1918.py', '--check'], { encoding: 'utf8' }), /Verified 1 reading/);
+});
+
 test('Polish classics retain distinct work boundaries, historical sources and credited readings', () => {
   const historicIds = new Set([
     'mickiewicz-1826-stepy-akermanskie', 'mickiewicz-1899-oda-do-mlodosci',

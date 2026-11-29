@@ -27,6 +27,34 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.kill(); });
 
+test('Tahirih-attributed Persian saqi-nama searches and renders its complete RTL reading', async () => {
+  const poem = poems.find(item => item.id === 'tahirih-saqi-nama-1918');
+  assert.ok(poem);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.getByText(totalText, { exact: true }).waitFor();
+  await page.getByLabel('Search the poetry library').fill('ایاغی کرم کن');
+  const count = filterPoems(poems, { query: 'ایاغی کرم کن' }).length;
+  await page.getByText(`${count} ${count === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
+  const result = page.locator(`#results a[href$="/poems/${poem.id}/"]`);
+  await result.waitFor();
+  await result.click();
+  const verse = page.locator('#original-panel .verse');
+  assert.equal(await verse.textContent(), poem.text);
+  assert.equal(await verse.getAttribute('lang'), 'fa');
+  assert.equal(await verse.getAttribute('dir'), 'rtl');
+  assert.match(await page.locator('.reader-byline').textContent(), /Attribution: Táhirih/);
+  await context.close();
+
+  const fallback = await browser.newContext({ javaScriptEnabled: false });
+  const staticPage = await fallback.newPage();
+  await staticPage.goto(`${base}poems/${poem.id}/`);
+  assert.equal(await staticPage.locator('#original-panel .verse').textContent(), poem.text);
+  assert.equal(await staticPage.locator('#original-panel .verse').getAttribute('dir'), 'rtl');
+  await fallback.close();
+});
+
 test('Edward Thomas 1917 poems support mobile discovery and static readers', async () => {
   const ids = ['the-owl', 'in-memoriam', 'adlestrop', 'lights-out', 'aspens']
     .map(key => `edward-thomas-1917-${key}`);
@@ -3673,6 +3701,8 @@ test('Persian ghazals support mixed-language RTL discovery, saves and static rea
   const first = selected.find(poem => poem.id === 'hafez-1802-ala-ya-ayyoha-saqi');
   const turk = selected.find(poem => poem.id === 'hafez-1902-shirazi-turk');
   assert.equal(selected.length, 2);
+  const persianCount = filterPoems(poems, { language: 'Persian' }).length;
+  const hafizCount = filterPoems(poems, { language: 'Persian', query: 'حافظ' }).length;
   const seed = { saved: ['kabir-1928-maya-mui', 'unknown-future-poem'], recent: [], extra: { keep: true } };
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
@@ -3681,11 +3711,11 @@ test('Persian ghazals support mixed-language RTL discovery, saves and static rea
   await page.evaluate(value => localStorage.setItem('verso-library-v1', JSON.stringify(value)), seed);
   await page.locator('#filter-summary').click();
   await page.getByLabel('Original language').selectOption('Persian');
-  await page.getByText('2 poems found', { exact: true }).waitFor();
+  await page.getByText(`${persianCount} ${persianCount === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
   await page.getByLabel('Preferred reading language', { exact: true }).selectOption('Persian');
   await page.getByRole('status').getByText('Language preference saved.').waitFor();
   await page.getByLabel('Search the poetry library').fill('حافظ');
-  await page.getByText('2 poems found', { exact: true }).waitFor();
+  await page.getByText(`${hafizCount} ${hafizCount === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
   const card = page.locator('#results .poem-card').filter({ has: page.locator(`a[href$="/poems/${first.id}/"]`) });
   assert.equal(await card.locator('h3').getAttribute('lang'), 'ar');
   assert.equal(await card.locator('h3').getAttribute('dir'), 'rtl');
