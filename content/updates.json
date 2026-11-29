@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-11-29-tahirih-saqi-nama-1918",
+    "poemId": "tahirih-saqi-nama-1918",
+    "publishedAt": "2026-11-29T22:39:51Z",
+    "title": "Persian saqi-nama attributed to Táhirih",
+    "description": "Read Browne's complete 1918 Persian printing with its uncertain attribution, single-witness status and disclosed variant.",
+    "evidence": "https://github.com/dmoliveira/ai-poems/actions/runs/46317666978"
+  },
+  {
     "id": "2026-11-06-summer-grass-basho",
     "poemId": "summer-grass-basho",
     "publishedAt": "2026-11-06T07:48:17Z",
