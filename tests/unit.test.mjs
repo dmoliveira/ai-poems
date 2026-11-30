@@ -1794,6 +1794,45 @@ test('additional Galician classics preserve complete 1880 readings and work boun
   assert.match(execFileSync('python3', ['scripts/import-recognized-galician-classics-2.py', '--check'], { encoding: 'utf8' }), /Verified 2 historical readings/);
 });
 
+test('Pondal 1886 lyric preserves the complete source reading and 4+2 stanza break', () => {
+  const poem = poems.find(item => item.id === 'pondal-queixumes-1886-mazarico');
+  assert.ok(poem);
+  assert.equal(poems.filter(item => item.id.startsWith('pondal-queixumes-1886-')).length, 1);
+  assert.equal(poem.title, 'Ou mazarico que cantas,');
+  assert.equal(lineCount(poem), 6);
+  assert.deepEqual(poem.text.split('\n\n').map(stanza => stanza.split('\n').length), [4, 2]);
+  assert.equal(poem.text, [
+    'Ou mazarico que cantas,',
+    'Trás do pinal do Marico;',
+    "Non sei que me dá, se t'ouzo,",
+    'Non cantes máis, mazarico:',
+    '',
+    'Cal fero cuitelo pasante e pungente,',
+    'Mesmo na alma te sinto!',
+  ].join('\n'));
+  assert.equal(createHash('sha256').update(poem.text).digest('hex'), '929b852d3d8a7e296fa96930ca785f269aa8a5f126cdae76980ab290034b9f14');
+  assert.equal(poem.author, 'Eduardo Pondal');
+  assert.equal(poem.authorYears, '1835–1917');
+  assert.equal(poem.authorId, 'eduardo-pondal');
+  assert.equal(poem.country, 'Spain');
+  assert.equal(poem.language, 'Galician');
+  assert.equal(poem.lang, 'gl');
+  assert.equal(poem.year, 1886);
+  assert.match(poem.yearLabel, /1886 printing · not necessarily composition date/);
+  assert.equal(poem.creationPlace, undefined);
+  assert.deepEqual(poem.themes, []);
+  assert.deepEqual(poem.translations, []);
+  assert.match(poem.context, /BNE scan.*printed p\. 27 \/ PDF p\. 29.*four-line stanza followed by a couplet.*single-witness transcription/s);
+  assert.match(poem.rights, /public domain in the United States.*check local law/);
+  assert.ok(filterPoems([poem], { language: 'Galician', query: poem.title }).includes(poem));
+  assert.ok(filterPoems([poem], { language: 'Galician', query: 'mazarico' }).includes(poem));
+  const html = renderPoem(poem, poems, '/ai-poems/');
+  assert.ok(html.includes(`class="verse" lang="gl" dir="ltr">${escapeHtml(poem.text)}`));
+  assert.ok(html.includes(escapeHtml(poem.source)));
+  assert.ok(html.includes(escapeHtml(poem.contextSource)));
+  assert.match(execFileSync('python3', ['scripts/import-pondal-queixumes-1886.py', '--check'], { encoding: 'utf8' }), /Verified 1 historical reading/);
+});
+
 test('Galician classics preserve three complete 1863 readings and source boundaries', () => {
   const ids = ['adios-rios', 'airinos', 'campanas-de-bastabales'].map(id => `recognized-galician-classics-${id}`);
   const selected = ids.map(id => poems.find(poem => poem.id === id));
