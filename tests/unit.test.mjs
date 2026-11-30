@@ -6535,6 +6535,74 @@ test('Camões sonnets retain reviewed 1843 readings, attribution caveats and the
   assert.equal(selected.some(poem => /Mudão-se os tempos|Todo animal da calma/.test(poem.text)), false);
 });
 
+test('Antero sonnets retain the complete 1886 readings, page links and source qualifications', () => {
+  const selected = poems.filter(poem => poem.authorId === 'antero-de-quental');
+  const pages = [
+    ['antero-soneto-1886-ignoto-deo', 3, 50],
+    ['antero-soneto-1886-crucifixo-p20', 20, 67],
+    ['antero-soneto-1886-amor-vivo', 25, 71],
+    ['antero-soneto-1886-palacio-da-ventura', 42, 88],
+    ['antero-soneto-1886-mors-liberatrix', 78, 121],
+    ['antero-soneto-1886-o-inconsciente', 79, 122],
+    ['antero-soneto-1886-mors-amor', 80, 123],
+    ['antero-soneto-1886-o-convertido', 86, 129],
+    ['antero-soneto-1886-virgem-santissima', 88, 131],
+    ['antero-soneto-1886-quia-aeternus', 91, 134],
+    ['antero-soneto-1886-no-turbilhao', 92, 135],
+    ['antero-soneto-1886-nirvana', 95, 138],
+    ['antero-soneto-1886-consulta', 96, 139],
+    ['antero-soneto-1886-evolucao', 102, 143],
+    ['antero-soneto-1886-voz-interior', 113, 154],
+    ['antero-soneto-1886-com-os-mortos', 116, 157],
+    ['antero-soneto-1886-oceano-nox', 117, 158],
+    ['antero-soneto-1886-solemnia-verba', 119, 160],
+    ['antero-soneto-1886-o-que-diz-a-morte', 120, 161],
+    ['antero-soneto-1886-na-mao-de-deus', 121, 162],
+  ];
+  assert.equal(selected.length, 20);
+  assert.deepEqual(selected.map(poem => poem.id), pages.map(([id]) => id));
+  assert.equal(createHash('sha256').update(selected.map(poem => poem.text).join('\n')).digest('hex'), '5eddb07d39b304f188c318a901dd8a54c91d1fd7c942af9daf7bc97e6b9cd194');
+  for (const [poem, [, page, viewerPage]] of selected.map((poem, index) => [poem, pages[index]])) {
+    assert.equal(poem.author, 'Antero de Quental');
+    assert.equal(poem.authorYears, '1842–1891');
+    assert.equal(poem.language, 'Portuguese');
+    assert.equal(poem.lang, 'pt');
+    assert.equal(poem.direction, 'ltr');
+    assert.equal(poem.form, 'Sonnet');
+    assert.deepEqual(associatedPlaces(poem), ['Portugal']);
+    assert.equal(poem.year, null);
+    assert.equal(poem.yearLabel, 'Printed 1886 · composition date not established');
+    assert.equal(poem.creationPlace, undefined);
+    assert.deepEqual(poem.themes, []);
+    assert.deepEqual(poem.translations, []);
+    assert.equal(lineCount(poem), 14);
+    assert.deepEqual(poem.text.split('\n\n').map(stanza => stanza.split('\n').length), [4, 4, 3, 3]);
+    assert.match(poem.context, /1886 first edition/);
+    assert.match(poem.context, /composition date or place/);
+    assert.match(poem.contextSource, /^https:\/\/purl\.pt\/122\/8$/);
+    assert.equal(poem.sourceTitle, `Biblioteca Nacional Digital · 1886 first edition, p. ${page}`);
+    assert.equal(poem.source, `https://purl.pt/122/7/P${viewerPage}.html`);
+    assert.match(poem.rights, /Public Domain Mark/);
+    assert.ok(filterPoems(poems, { language: 'Portuguese', country: 'Portugal', query: 'antero de quental' }).includes(poem));
+    assert.ok(renderPoem(poem, poems, '/ai-poems/').includes(escapeHtml(poem.source)));
+    if (poem.displayTitle) assert.equal(poem.displayTitleLang, 'pt');
+  }
+  const normalizeReading = text => normalize(text).replace(/[^\p{L}\p{N}]/gu, '');
+  const existingPortuguese = poems.filter(poem => poem.lang === 'pt' && poem.authorId !== 'antero-de-quental');
+  for (const poem of selected) {
+    const key = normalizeReading(poem.text);
+    assert.equal(selected.filter(other => normalizeReading(other.text) === key).length, 1, poem.id);
+    assert.equal(existingPortuguese.some(other => normalizeReading(other.text) === key), false, poem.id);
+  }
+  assert.equal(poems.filter(poem => associatedPlaces(poem).includes('Portugal')).length, 102);
+  assert.match(selected.find(poem => poem.id.endsWith('crucifixo-p20')).context, /different sonnet with the same heading on p\. 63/);
+  assert.match(selected.find(poem => poem.id.endsWith('evolucao')).text, /No limoso paúl, glauco pacigo/);
+  assert.match(selected.find(poem => poem.id.endsWith('quia-aeternus')).text, /e és o tormento/);
+  assert.match(selected.find(poem => poem.id.endsWith('oceano-nox')).text, /\n— Junto do mar sentei-me tristemente,/);
+  assert.match(selected.find(poem => poem.id.endsWith('o-que-diz-a-morte')).text, /^Deixai-os vir a mim[\s\S]*\nDeixae-os vir a mim/);
+  assert.match(execFileSync('python3', ['scripts/import-antero-sonetos-1886.py', '--check'], { encoding: 'utf8' }), /Verified 20 Antero sonnets/);
+});
+
 test('original verse language overrides preserve text and reject invalid markup', () => {
   const poem = poems.find(item => item.id === 'camoes-soneto-1843-043');
   const html = renderPoem(poem, poems, '/ai-poems/');
