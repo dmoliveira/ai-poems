@@ -1968,6 +1968,37 @@ test('additional Galician classics support mobile search, saved state and static
   await fallback.close();
 });
 
+test('Pondal 1886 reading supports Galician search, source links and no-JavaScript readers', async () => {
+  const poem = poems.find(item => item.id === 'pondal-queixumes-1886-mazarico');
+  assert.ok(poem);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.getByText(totalText, { exact: true }).waitFor();
+  await page.locator('#filter-summary').click();
+  await page.getByLabel('Original language').selectOption('Galician');
+  await page.getByLabel('Search the poetry library').fill('Ou mazarico que cantas');
+  const count = filterPoems(poems, { language: 'Galician', query: 'Ou mazarico que cantas' }).length;
+  await page.getByText(`${count} ${count === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
+  await page.locator(`#results a[href$="/poems/${poem.id}/"]`).click();
+  assert.equal(await page.locator('#original-panel .verse').textContent(), poem.text);
+  assert.equal(await page.locator('#original-panel .verse').getAttribute('lang'), 'gl');
+  assert.equal(await page.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+  assert.equal(await page.getByRole('link', { name: poem.contextSourceTitle }).getAttribute('href'), poem.contextSource);
+  await context.close();
+
+  const fallback = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  const staticPage = await fallback.newPage();
+  await staticPage.goto(base);
+  await staticPage.locator('#complete-index summary').click();
+  assert.equal(await staticPage.locator(`#index-original-Galician a[href$="/poems/${poem.id}/"]`).count(), 1);
+  assert.equal((await staticPage.goto(`${base}poems/${poem.id}/`)).status(), 200);
+  assert.equal(await staticPage.locator('#original-panel .verse').textContent(), poem.text);
+  assert.equal(await staticPage.locator('#original-panel .verse').getAttribute('lang'), 'gl');
+  assert.equal(await staticPage.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+  await fallback.close();
+});
+
 test('Galician classics support preference, canonical search, saved state and static readers', async () => {
   const selected = poems.filter(poem => poem.id.startsWith('recognized-galician-classics-'));
   assert.equal(selected.length, 3);
