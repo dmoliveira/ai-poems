@@ -32,9 +32,10 @@ WORK = {
     "context": (
         "The BNE scan of the 1886 printing shows the complete six-line lyric on printed p. 27 / "
         "PDF p. 29, in a four-line stanza followed by a couplet. The display title is its opening "
-        "line. The linked Internet Archive PDF is a separate scan of the same printing (PDF p. 32); "
-        "wording, verse lineation and stanza break follow the BNE witness, with only typography and "
-        "spacing normalized. Spain is an associated country, not a composition-location claim."
+        "line. This is a single-witness transcription: wording, verse lineation and stanza break "
+        "follow the BNE witness, with only typography and spacing normalized. The linked Internet "
+        "Archive PDF is a separate scan of the same printing (PDF p. 32). Spain is an associated "
+        "country, not a composition-location claim."
     ),
     "sourceTitle": "Internet Archive · Queixumes dos pinos · 1886, p. 27 / PDF p. 32",
     "source": SCAN + "#page=32",

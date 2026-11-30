@@ -1822,7 +1822,7 @@ test('Pondal 1886 lyric preserves the complete source reading and 4+2 stanza bre
   assert.equal(poem.creationPlace, undefined);
   assert.deepEqual(poem.themes, []);
   assert.deepEqual(poem.translations, []);
-  assert.match(poem.context, /BNE scan.*printed p\. 27 \/ PDF p\. 29.*four-line stanza followed by a couplet/s);
+  assert.match(poem.context, /BNE scan.*printed p\. 27 \/ PDF p\. 29.*four-line stanza followed by a couplet.*single-witness transcription/s);
   assert.match(poem.rights, /public domain in the United States.*check local law/);
   assert.ok(filterPoems([poem], { language: 'Galician', query: poem.title }).includes(poem));
   assert.ok(filterPoems([poem], { language: 'Galician', query: 'mazarico' }).includes(poem));
