@@ -5,7 +5,7 @@ export const normalizeNordic = value => String(value ?? '').normalize('NFKC').to
 export const normalizeFinnish = normalizeNordic;
 // Galician ñ is a distinct letter; other accents remain search-insensitive.
 export const normalizeGalician = value => String(value ?? '').normalize('NFKD').toLocaleLowerCase().replace(/n\u0303/gu, 'ñ').replace(/\p{M}/gu, '');
-export const readingLanguages = ['English', 'Spanish', 'Portuguese', 'Galician', 'French', 'Italian', 'Romanian', 'German', 'Dutch', 'Danish', 'Norwegian', 'Finnish', 'Swedish', 'Hungarian', 'Slovenian', 'Czech', 'Greek', 'Russian', 'Ukrainian', 'Polish', 'Bengali', 'Hindi', 'Persian', 'Chinese', 'Japanese', 'Arabic'];
+export const readingLanguages = ['English', 'Spanish', 'Portuguese', 'Galician', 'French', 'Italian', 'Romanian', 'German', 'Dutch', 'Danish', 'Norwegian', 'Finnish', 'Swedish', 'Hungarian', 'Haitian Creole', 'Slovenian', 'Czech', 'Greek', 'Russian', 'Ukrainian', 'Polish', 'Bengali', 'Hindi', 'Persian', 'Chinese', 'Japanese', 'Arabic'];
 // Discovery labels can be welcoming without rewriting historical source titles.
 export const collectionLabel = value => value === 'The Book of American Negro Poetry' ? 'American poetry · 1922 anthology' : value;
 

@@ -18,6 +18,100 @@ import { renderHome, renderPoem, renderPoet } from '../scripts/templates.mjs';
 import { associatedPlaces, collectionLabel, contextualCounts, countedFilters, discoveryOrder, escapeHtml, filterPoems, lineCount, normalize, normalizeFinnish, normalizeGalician, placeCounts, poemCard, readingLanguages, recordedYearRanges, surprisePoem, titleAttributes, yearRangeCounts } from '../src/catalog.mjs';
 
 const poems = await loadCatalog();
+test('underrepresented-place readings are complete, distinct, and source-linked', () => {
+  const keys = [
+    'johnson-ojistoh', 'johnson-cry-from-an-indian-wife', 'johnson-song-my-paddle-sings',
+    'melgar-elegia-i', 'melgar-elegia-ii', 'melgar-a-la-soledad',
+    'guerrero-mi-patria', 'guerrero-la-bandera', 'guerrero-la-isla-hermana',
+    'durand-la-mere-et-l-enfant', 'durand-le-bonheur', 'durand-choucoune',
+    'vodnik-na-moje-rojake', 'vodnik-na-sebe', 'vodnik-sadovolni-krajnz',
+  ];
+  const selected = keys.map(key => poems.find(poem => poem.id === `underrepresented-places-${key}`));
+  assert.ok(selected.every(Boolean));
+  assert.equal(selected.length, 15);
+  assert.deepEqual(selected.map(poem => poem.text.split('\n\n').map(stanza => stanza.split('\n').length)), [
+    [5, 6, 12, 6, 6, 8, 8, 8, 11], [10, 10, 10, 10, 8, 12], [18, 25, 10],
+    [...Array(20).fill(3), 4], Array(17).fill(3), Array(5).fill(13),
+    Array(8).fill(10), Array(10).fill(4), Array(10).fill(6),
+    Array(17).fill(4), Array(4).fill(12), [8, 8, 8, 16, 8, 8],
+    [6, 6, 6], [4], Array(6).fill(8),
+  ]);
+  assert.deepEqual(selected.map(poem => createHash('sha256').update(poem.text).digest('hex')), [
+    '76b3d558398b4069304fcdadc1fa47b6b3a521b7694d5e0e3db945a81b0eeaa1',
+    '282483d19e5e59829a1ada8bbd884e4e50b1b527e0d005ad8456844326b551c9',
+    'c249d9a7f640344560197f2988ce5982d94c504194e7d2b2abc617d8b07e14e9',
+    'dd80ac3f42c4455f2c70b0463b3013019634e0a9efde5237d13b7d29817c6b04',
+    '145faa7632eb8fe74782fc4ce686def6ab68b924ea2af4b8404ddec11b831e7d',
+    'e74e579c97f447724f284331a8c63a73079578a42e16f48803f6afd33d4bd6d8',
+    '90865aaa9c41e4366d357ab1e33aa75b495a6eac2524bc3c4313907408d596ea',
+    'f8522d04e339cd08ad3e0b3d014b8f1ab44833ad705efa8862320606e44e8c8d',
+    'e7b649c912b8f840ebc5538ae8ea0eb681f22596670dae73f8fdf104a6d04e08',
+    '6ee11aae3344294d62293ff9adc58a4292a73c45c77931db0557326c3925e09a',
+    'b03c4d6b76428de4f20d189e16b43d766bd3d5859a04d41b67736a23f29470c4',
+    'acd9f062e6f3490adab65a9f5a8e73c8ac1603ebb6fa861ef40cdcd7e200ba4b',
+    '64a2d9adf9f5b327a2fa6f430680725d4934a3ef84f6cbefe55a910d13dc7dba',
+    'ea401d17f12b960969e213bde6022f329ab573bfe3bbdd8a1b2d684f320af7ff',
+    'c20795eea1fd193e156d355526bc5451c736a5ecf4afd18b7534416f16eca311',
+  ]);
+
+  const expectedPlaces = { Canada: 3, Peru: 3, Philippines: 3, Haiti: 3, Slovenia: 3 };
+  assert.deepEqual(Object.fromEntries(Object.keys(expectedPlaces).map(place => [
+    place, selected.filter(poem => poem.country === place).length,
+  ])), expectedPlaces);
+  assert.deepEqual(selected.map(poem => poem.source), [
+    'https://archive.org/details/whitewampum00john/page/n12/mode/1up',
+    'https://archive.org/details/whitewampum00john/page/n27/mode/1up',
+    'https://archive.org/details/whitewampum00john/page/n43/mode/1up',
+    'https://archive.org/details/melgar_poesias_1878/page/n78/mode/1up',
+    'https://archive.org/details/melgar_poesias_1878/page/n81/mode/1up',
+    'https://archive.org/details/melgar_poesias_1878/page/n110/mode/1up',
+    'https://archive.org/details/acm1386.0001.001.umich.edu/page/n18/mode/1up',
+    'https://archive.org/details/acm1386.0001.001.umich.edu/page/n22/mode/1up',
+    'https://archive.org/details/acm1386.0001.001.umich.edu/page/n27/mode/1up',
+    'https://commons.wikimedia.org/wiki/File:Durand_-_Rires_et_pleurs,_po%C3%A9sies._Premi%C3%A8re_partie_-_Po%C3%A8mes,_%C3%A9l%C3%A9gies,_satires,_odelettes,_1896.djvu?page=59',
+    'https://commons.wikimedia.org/wiki/File:Durand_-_Rires_et_pleurs,_po%C3%A9sies._Premi%C3%A8re_partie_-_Po%C3%A8mes,_%C3%A9l%C3%A9gies,_satires,_odelettes,_1896.djvu?page=63',
+    'https://commons.wikimedia.org/wiki/File:Durand_-_Rires_et_pleurs,_po%C3%A9sies._Seconde_partie_-_Fleurs_des_Mornes,_Refrains,_Nos_payses,_Contes_cr%C3%A9oles,_1896.djvu?page=222',
+    'https://books.google.com/books?id=DlgoAAAAYAAJ&pg=PA3',
+    'https://books.google.com/books?id=DlgoAAAAYAAJ&pg=PA5',
+    'https://books.google.com/books?id=DlgoAAAAYAAJ&pg=PA6',
+  ]);
+  assert.equal(new Set(selected.map(poem => poem.id)).size, 15);
+  assert.ok(readingLanguages.includes('Haitian Creole'));
+  assert.match(selected.find(poem => poem.title === 'A la soledad').text, /Cuado en paz dulce el corazon reposa!/);
+  assert.match(selected.find(poem => poem.title === 'Mi Patria').context, /starts on p\. 15; p\. 14 ends the preceding poem/);
+  assert.match(selected.find(poem => poem.title === 'Le Bonheur').text, /Puisque l’hymen a su combler vos vœux ! »$/);
+
+  const choucoune = selected.find(poem => poem.title === 'Choucoune');
+  assert.equal(choucoune.language, 'Haitian Creole');
+  assert.equal(choucoune.lang, 'ht');
+  assert.ok(filterPoems([choucoune], { language: 'Haitian Creole', query: 'Choucoune' }).includes(choucoune));
+  const html = renderPoem(choucoune, poems, '/ai-poems/');
+  assert.ok(html.includes(`class="verse" lang="ht" dir="ltr">${escapeHtml(choucoune.text)}`));
+  assert.ok(html.includes(escapeHtml(choucoune.source)));
+
+  const fold = text => String(text || '').normalize('NFKD').toLowerCase()
+    .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
+  for (const added of selected) {
+    assert.match(added.source, /^https:\/\//);
+    assert.match(added.rights, /public domain in the United States.*check local law/);
+    assert.match(added.yearLabel, /Printed \d{4} · composition date not established/);
+    assert.deepEqual(added.translations, []);
+    const full = fold(added.text);
+    const opening = fold(added.text.split('\n').filter(Boolean).slice(0, 2).join(' '));
+    for (const other of poems.filter(poem => poem.id !== added.id)) {
+      if (other.authorId === added.authorId) assert.notEqual(fold(other.title), fold(added.title), other.id);
+      for (const text of [other.text, ...other.translations.map(item => item.text)]) {
+        const candidate = fold(text);
+        if (Math.min(full.length, candidate.length) > 80) assert.ok(!candidate.includes(full) && !full.includes(candidate), `${added.id} overlaps ${other.id}`);
+        assert.ok(!candidate.includes(opening), `${added.id} opening overlaps ${other.id}`);
+      }
+    }
+  }
+  assert.equal(selected.some(poem => poem.authorId === 'jose-rizal'), false);
+  assert.equal(poems.filter(poem => fold(poem.title) === fold('Mi último adiós')).length, 1);
+  assert.match(execFileSync('python3', ['scripts/import-underrepresented-places.py', '--check'], { encoding: 'utf8' }), /Verified 15 source-reviewed readings/);
+});
+
 test('Edward Thomas 1917 readings retain complete poems and edition-specific details', () => {
   const ids = ['the-owl', 'in-memoriam', 'adlestrop', 'lights-out', 'aspens']
     .map(key => `edward-thomas-1917-${key}`);
@@ -4471,7 +4565,7 @@ test('Haitian anthology poems retain complete readings, attribution and edition 
   assert.equal(createHash('sha256').update(selected.map(poem => poem.text).join('\0')).digest('hex'), '21c92be6ea56d94ab57ac0df1222430f626aca4654078fb1ac885e370adead25');
   assert.equal(createHash('sha256').update(JSON.stringify(selected.map(({ id, title, source }) => ({ id, title, source })))).digest('hex'), '61c0c5e4275704ff13de8eff29a639a23a77572ea34cbecaefd8b343c312413f');
   assert.equal(groupPoets(poems).find(group => group.id === 'virginie-sampeur').poems.length, 3);
-  assert.equal(groupPoets(poems).find(group => group.id === 'oswald-durand').poems.length, 4);
+  assert.equal(groupPoets(poems).find(group => group.id === 'oswald-durand').poems.length, 7);
   for (const [index, poem] of selected.entries()) {
     assert.equal(poem.id, `haiti-morpeau-1925-${slugs[index]}`);
     assert.equal(lineCount(poem), lineCounts[index]);
