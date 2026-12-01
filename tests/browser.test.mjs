@@ -4574,16 +4574,18 @@ test('Haitian poems support search, preserved saves and JavaScript-free mobile r
   const samples = ['labandonnee', 'le-fils-du-noir'].map(slug => selected.find(poem => poem.id === `haiti-morpeau-1925-${slug}`));
   const seed = { saved: ['storni-1918-asi', 'unknown-future-poem'], recent: [], extra: { keep: true } };
   const filters = { language: 'French', country: 'Haiti' };
+  const haitianFrenchCount = filterPoems(poems, filters).length;
+  assert.equal(haitianFrenchCount, 9);
   const filterUrl = `${base}?language=French&country=Haiti#explore`;
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto(filterUrl);
-  await page.getByText('7 poems found', { exact: true }).waitFor();
+  await page.getByText(`${haitianFrenchCount} poems found`, { exact: true }).waitFor();
   await page.evaluate(value => localStorage.setItem('verso-library-v1', JSON.stringify(value)), seed);
   await page.getByLabel('Search the poetry library').fill('Virginie Sampeur');
   await page.getByText('3 poems found', { exact: true }).waitFor();
   await page.getByLabel('Search the poetry library').fill('Oswald Durand');
-  await page.getByText('4 poems found', { exact: true }).waitFor();
+  await page.getByText('6 poems found', { exact: true }).waitFor();
   for (const poem of samples) {
     await page.getByLabel('Search the poetry library').fill(poem.title);
     const count = filterPoems(poems, { ...filters, query: poem.title }).length;
@@ -4594,7 +4596,7 @@ test('Haitian poems support search, preserved saves and JavaScript-free mobile r
     await page.getByRole('status').getByText('Saved to your shelf.').waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.goto(filterUrl);
-    await page.getByText('7 poems found', { exact: true }).waitFor();
+    await page.getByText(`${haitianFrenchCount} poems found`, { exact: true }).waitFor();
   }
   const stored = JSON.parse(await page.evaluate(() => localStorage.getItem('verso-library-v1')));
   for (const id of [...seed.saved, ...samples.map(poem => poem.id)]) assert.ok(stored.saved.includes(id), id);
@@ -10322,7 +10324,8 @@ test('the complete index groups every poem once and supports keyboard browsing w
   assert.equal(await index.locator('.index-group').count(), languages.length);
   for (const language of languages) {
     const count = poems.filter(poem => poem.language === language).length;
-    const group = page.locator(`#index-original-${language}`);
+    const groupId = `index-original-${encodeURIComponent(language)}`;
+    const group = page.locator(`[id="${groupId}"]`);
     assert.equal(await group.locator('li a').count(), count, language);
     assert.equal(await index.getByRole('link', { name: `${language} ${count.toLocaleString('en-US')} ${count === 1 ? 'poem' : 'poems'}`, exact: true }).count(), 1, language);
   }
@@ -10330,7 +10333,10 @@ test('the complete index groups every poem once and supports keyboard browsing w
   const navigation = index.getByRole('navigation', { name: 'Index by language of the original' });
   const links = navigation.locator('a');
   const expectedLanguages = languages.toSorted((a, b) => a.localeCompare(b));
-  assert.deepEqual(await links.evaluateAll(items => items.map(item => decodeURIComponent(new URL(item.href).hash.slice('#index-original-'.length)))), expectedLanguages);
+  assert.deepEqual(
+    await links.evaluateAll(items => items.map(item => decodeURIComponent(new URL(item.href).hash.slice(1)))),
+    expectedLanguages.map(language => `index-original-${encodeURIComponent(language)}`),
+  );
   await links.first().focus();
   for (let position = 0; position < expectedLanguages.length; position++) {
     assert.equal(await links.nth(position).evaluate(element => document.activeElement === element), true, expectedLanguages[position]);

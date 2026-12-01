@@ -647,7 +647,7 @@ function setupReader() {
     const preferred = poem.translations.findIndex(t => t.language === state.language);
     if (preferred >= 0) selector.value = String(preferred);
   }
-  const languages = { English: 'en', Spanish: 'es', Portuguese: 'pt', Galician: 'gl', French: 'fr', Italian: 'it', German: 'de', Danish: 'da', Norwegian: 'no', Finnish: 'fi', Swedish: 'sv', Hungarian: 'hu', Czech: 'cs', Greek: 'el', Russian: 'ru', Ukrainian: 'uk', Polish: 'pl', Bengali: 'bn', Hindi: 'hi', Persian: 'fa', Chinese: 'zh', Japanese: 'ja', Arabic: 'ar' };
+  const languages = { English: 'en', Spanish: 'es', Portuguese: 'pt', Galician: 'gl', French: 'fr', Italian: 'it', German: 'de', Danish: 'da', Norwegian: 'no', Finnish: 'fi', Swedish: 'sv', Hungarian: 'hu', 'Haitian Creole': 'ht', Czech: 'cs', Greek: 'el', Russian: 'ru', Ukrainian: 'uk', Polish: 'pl', Bengali: 'bn', Hindi: 'hi', Persian: 'fa', Chinese: 'zh', Japanese: 'ja', Arabic: 'ar' };
   function renderTranslation() {
     const item = selector && poem.translations[Number(selector.value)];
     if (!item) return;
