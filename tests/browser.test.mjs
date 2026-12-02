@@ -55,6 +55,49 @@ test('Tahirih-attributed Persian saqi-nama searches and renders its complete RTL
   await fallback.close();
 });
 
+test('Carlos Pezoa 1912 poems support Spanish search and complete static readers', async () => {
+  const ids = ['el-perro-vagabundo', 'el-pintor-pereza', 'nada']
+    .map(key => `chile-pezoa-1912-${key}`);
+  const selected = ids.map(id => poems.find(poem => poem.id === id));
+  assert.ok(selected.every(Boolean));
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.getByText(totalText, { exact: true }).waitFor();
+  for (const [index, poem] of selected.entries()) {
+    if (index) {
+      await page.goto(base);
+      await page.getByText(totalText, { exact: true }).waitFor();
+    }
+    const query = poem.title === 'Nada' ? poem.text.split('\n')[0] : poem.title;
+    await page.getByLabel('Search the poetry library').fill(query);
+    const count = filterPoems(poems, { query }).length;
+    await page.getByText(`${count} ${count === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
+    const result = page.locator(`#results a[href$="/poems/${poem.id}/"]`);
+    await result.waitFor();
+    await result.click();
+    assert.equal(await page.locator('#original-panel .verse').textContent(), poem.text);
+    assert.equal(await page.locator('#original-panel .verse').getAttribute('lang'), 'es');
+    assert.equal(await page.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+    assert.equal(await page.getByRole('link', { name: poem.contextSourceTitle }).getAttribute('href'), poem.contextSource);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), poem.id);
+  }
+  await context.close();
+
+  const fallback = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  const staticPage = await fallback.newPage();
+  for (const poem of selected) {
+    assert.equal((await staticPage.goto(`${base}poems/${poem.id}/`)).status(), 200);
+    assert.equal(await staticPage.locator('#original-panel .verse').textContent(), poem.text);
+    assert.equal(await staticPage.locator('#original-panel .verse').getAttribute('lang'), 'es');
+    assert.equal(await staticPage.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+    assert.match(await staticPage.locator('body').textContent(), /Chile is an association through the poet/);
+    assert.ok(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), poem.id);
+  }
+  await fallback.close();
+});
+
 test('Edward Thomas 1917 poems support mobile discovery and static readers', async () => {
   const ids = ['the-owl', 'in-memoriam', 'adlestrop', 'lights-out', 'aspens']
     .map(key => `edward-thomas-1917-${key}`);
