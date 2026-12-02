@@ -56,7 +56,7 @@ test('Tahirih-attributed Persian saqi-nama searches and renders its complete RTL
 });
 
 test('Carlos Pezoa 1912 poems support Spanish search and complete static readers', async () => {
-  const ids = ['el-perro-vagabundo', 'el-pintor-pereza', 'nada']
+  const ids = ['el-perro-vagabundo', 'el-pintor-pereza', 'nada', 'el-organillo', 'pancho-y-tomas']
     .map(key => `chile-pezoa-1912-${key}`);
   const selected = ids.map(id => poems.find(poem => poem.id === id));
   assert.ok(selected.every(Boolean));

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild three complete readings from the 1912 Alma chilena witness."""
+"""Rebuild five complete readings from the 1912 Alma chilena witness."""
 
 import argparse
 import hashlib
@@ -9,8 +9,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 READINGS = ROOT / "scripts/sources/chile-pezoa-1912-readings.txt"
+POPULAR_READINGS = ROOT / "scripts/sources/chile-pezoa-1912-popular-readings.txt"
 OUTPUT = ROOT / "content/poems/chile-pezoa-1912.json"
 READINGS_SHA256 = "c958bfb2690c7f4432b526d699e2e2bb4d73b379f70aaa57cfdd16577280a226"
+POPULAR_READINGS_SHA256 = "cfaba1b2627239c44000d494859e915b9385b03576afc01cd49478bd2ac79f44"
 WITNESS_SHA256 = "8b51b9c8b506b9c35e73fdbd54fef942b1e1abaf63a37dcbf0c941d5e8008803"
 
 AUTHOR = {
@@ -74,6 +76,46 @@ WORKS = [
         ),
         "searchAliases": [],
     },
+    {
+        "key": "el-organillo",
+        "title": "El organillo",
+        "pages": "printed pp. 67–72",
+        "pdfPages": "64–69",
+        "pdfPage": 64,
+        "stanzas": [4] * 35,
+        "boundary": (
+            "The 140-line reading has 35 quatrains and ends on p. 72 before the "
+            "separately titled 'La cita' on p. 73. The dedication 'A Augusto Thomson' "
+            "is paratext and is not included in the verse reading."
+        ),
+        "searchAliases": [],
+    },
+    {
+        "key": "pancho-y-tomas",
+        "title": "Pancho y Tomás",
+        "pages": "printed pp. 92–102",
+        "pdfPages": "88–98",
+        "pdfPage": 88,
+        "stanzas": [5] * 61,
+        "boundary": (
+            "The 305-line reading has 61 quintets and ends on p. 102 before the "
+            "separately titled 'Bienvenido, padre Otoño' on p. 103."
+        ),
+        "searchAliases": ["Pancho i Tomás"],
+    },
+]
+
+READING_SNAPSHOTS = [
+    (
+        READINGS,
+        READINGS_SHA256,
+        ["el-perro-vagabundo", "el-pintor-pereza", "nada"],
+    ),
+    (
+        POPULAR_READINGS,
+        POPULAR_READINGS_SHA256,
+        ["el-organillo", "pancho-y-tomas"],
+    ),
 ]
 
 WITNESS_URL = "https://commons.wikimedia.org/wiki/File:Alma_chilena_-_MC0005178.pdf"
@@ -85,24 +127,39 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def read_readings():
-    raw = READINGS.read_bytes()
-    if digest(raw) != READINGS_SHA256:
-        raise ValueError("Reviewed reading snapshot changed")
+def read_snapshot(path, expected_hash, expected_keys):
+    raw = path.read_bytes()
+    if digest(raw) != expected_hash:
+        raise ValueError(f"Reviewed reading snapshot changed: {path.name}")
     pieces = re.split(r"(?m)^@@ ([a-z0-9-]+)\n", raw.decode("utf-8"))
-    if pieces[0] or len(pieces) != 2 * len(WORKS) + 1:
-        raise ValueError(f"Expected {len(WORKS)} readings with exact boundaries")
+    if pieces[0] or len(pieces) != 2 * len(expected_keys) + 1:
+        raise ValueError(f"Expected {len(expected_keys)} readings with exact boundaries")
     readings = []
     for index in range(1, len(pieces), 2):
         key, text = pieces[index], pieces[index + 1].strip()
         if any(line != line.strip() for line in text.splitlines()) or "\n\n\n" in text:
             raise ValueError(f"Malformed spacing in {key}")
         readings.append((key, text))
-    if [key for key, _ in readings] != [work["key"] for work in WORKS]:
+    if [key for key, _ in readings] != expected_keys:
         raise ValueError("Unexpected selection, order, or duplicate reading")
     if len({text for _, text in readings}) != len(readings):
         raise ValueError("Duplicate reading text")
     return dict(readings)
+
+
+def read_readings():
+    readings = {}
+    texts = set()
+    for path, expected_hash, expected_keys in READING_SNAPSHOTS:
+        snapshot = read_snapshot(path, expected_hash, expected_keys)
+        if set(readings).intersection(snapshot) or texts.intersection(snapshot.values()):
+            raise ValueError("Duplicate reading key or text across snapshots")
+        readings.update(snapshot)
+        texts.update(snapshot.values())
+
+    if list(readings) != [work["key"] for work in WORKS]:
+        raise ValueError("Unexpected combined reading selection or order")
+    return readings
 
 
 def build_records():
@@ -161,8 +218,8 @@ def build_records():
         })
 
     ids = [record["id"] for record in records]
-    if len(records) != 3 or len(ids) != len(set(ids)):
-        raise ValueError("Expected three distinct Pezoa records")
+    if len(records) != 5 or len(ids) != len(set(ids)):
+        raise ValueError("Expected five distinct Pezoa records")
     if any(record["country"] != "Chile" or record["year"] != 1912 for record in records):
         raise ValueError("Unexpected place or witness year")
     return records

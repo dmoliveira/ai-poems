@@ -208,22 +208,24 @@ test('Venezuela, Wales, and Czechia readings retain complete, distinct source te
 });
 
 test('Pezoa 1912 poems preserve complete scan readings and distinct boundaries', () => {
-  const ids = ['el-perro-vagabundo', 'el-pintor-pereza', 'nada']
+  const ids = ['el-perro-vagabundo', 'el-pintor-pereza', 'nada', 'el-organillo', 'pancho-y-tomas']
     .map(key => `chile-pezoa-1912-${key}`);
   const selected = ids.map(id => poems.find(poem => poem.id === id));
   assert.ok(selected.every(Boolean));
-  assert.equal(poems.filter(poem => poem.id.startsWith('chile-pezoa-1912-')).length, 3);
-  assert.deepEqual(selected.map(lineCount), [44, 88, 20]);
+  assert.equal(poems.filter(poem => poem.id.startsWith('chile-pezoa-1912-')).length, 5);
+  assert.deepEqual(selected.map(lineCount), [44, 88, 20, 140, 305]);
   assert.deepEqual(selected.map(poem => poem.text.split('\n\n').map(stanza => stanza.split('\n').length)), [
-    Array(11).fill(4), Array(22).fill(4), [20],
+    Array(11).fill(4), Array(22).fill(4), [20], Array(35).fill(4), Array(61).fill(5),
   ]);
   assert.deepEqual(selected.map(poem => createHash('sha256').update(poem.text).digest('hex')), [
     'fbdf813f0075a5f53329701eecb80aa93712c2ca99d03297f7cc7015406feb01',
     'b7da8361e2b62b5b07c2b63600165710ba04c6e8c9b6a6cfc808cfe3a897f234',
     'd11a2e7c5eaee91a92f0c15ae8afb409e408c05896c48680e6cd061049a93423',
+    '6300f07cb0ccf1ca6e5dc7be814c16430fc09a9d7020081794ee8682e61c60e2',
+    '40f8de76f77bbe21fcc8870a88a44f5e662f2c92dab96d1aa58c255b8f48c758',
   ]);
 
-  const [perro, pintor, nada] = selected;
+  const [perro, pintor, nada, organillo, pancho] = selected;
   assert.match(perro.text, /^Flaco, lanudo y sucio\. Con febriles[\s\S]*a quien piensa servir de lazarillo\.$/);
   assert.match(perro.text, /Hai aglomeraciones de tristezas/);
   assert.match(perro.text, /Nunca la caridad le fué propicia/);
@@ -233,7 +235,15 @@ test('Pezoa 1912 poems preserve complete scan readings and distinct boundaries',
   assert.match(nada.text, /^Era un pobre diablo que siempre venia[\s\S]*¡Talvez un perdido![\s\S]*nada del estinto;[\s\S]*nadie dijo nada\.\.\.$/);
   assert.match(nada.context, /20-line reading is continuous, without stanza breaks.*Égloga.*p\. 81/);
   assert.doesNotMatch(nada.context, /p\. 80/);
+  assert.match(organillo.text, /^Para el dolor de los vagos[\s\S]*En los rezongos lejanos[\s\S]*Porque la barra, el calambre[\s\S]*can que aúlla[\s\S]*que se estira larga, larga\.\.\.$/);
+  assert.match(organillo.context, /140-line reading has 35 quatrains.*La cita.*p\. 73/);
+  assert.match(organillo.context, /dedication 'A Augusto Thomson' is paratext and is not included/);
+  assert.match(pancho.text, /^Pancho, el hijo del labriego,[\s\S]*sobre la avena feraz\.[\s\S]*Es un mozo a toda prueba:[\s\S]*daban órden de partir;[\s\S]*El viento sopla: despues\.\.\.$/);
+  assert.deepEqual(pancho.searchAliases, ['Pancho i Tomás']);
+  assert.match(pancho.context, /305-line reading has 61 quintets.*Bienvenido, padre Otoño.*p\. 103/);
   assert.deepEqual(selected.map(poem => [poem.authorId, poem.country, poem.language, poem.lang, poem.year]), [
+    ['carlos-pezoa-veliz', 'Chile', 'Spanish', 'es', 1912],
+    ['carlos-pezoa-veliz', 'Chile', 'Spanish', 'es', 1912],
     ['carlos-pezoa-veliz', 'Chile', 'Spanish', 'es', 1912],
     ['carlos-pezoa-veliz', 'Chile', 'Spanish', 'es', 1912],
     ['carlos-pezoa-veliz', 'Chile', 'Spanish', 'es', 1912],
@@ -242,6 +252,8 @@ test('Pezoa 1912 poems preserve complete scan readings and distinct boundaries',
     'https://commons.wikimedia.org/wiki/File:Alma_chilena_-_MC0005178.pdf?page=52',
     'https://commons.wikimedia.org/wiki/File:Alma_chilena_-_MC0005178.pdf?page=57',
     'https://commons.wikimedia.org/wiki/File:Alma_chilena_-_MC0005178.pdf?page=76',
+    'https://commons.wikimedia.org/wiki/File:Alma_chilena_-_MC0005178.pdf?page=64',
+    'https://commons.wikimedia.org/wiki/File:Alma_chilena_-_MC0005178.pdf?page=88',
   ]);
 
   const fold = text => String(text || '').normalize('NFKD').toLowerCase()
@@ -255,6 +267,9 @@ test('Pezoa 1912 poems preserve complete scan readings and distinct boundaries',
     assert.equal(poem.contextSource, 'https://www.memoriachilena.gob.cl/602/w3-article-567.html');
     assert.ok(filterPoems([poem], { language: 'Spanish', query: poem.title }).includes(poem));
     assert.ok(filterPoems([poem], { language: 'Spanish', query: 'Carlos Pezoa Veliz' }).includes(poem));
+    if (poem === pancho) {
+      assert.ok(filterPoems([poem], { language: 'Spanish', query: 'Pancho i Tomás' }).includes(poem));
+    }
     const html = renderPoem(poem, poems, '/ai-poems/');
     assert.ok(html.includes(`class="verse" lang="es" dir="ltr">${escapeHtml(poem.text)}`));
     assert.ok(html.includes(escapeHtml(poem.source)));
@@ -274,7 +289,7 @@ test('Pezoa 1912 poems preserve complete scan readings and distinct boundaries',
       }
     }
   }
-  assert.match(execFileSync('python3', ['scripts/import-chile-pezoa-1912.py', '--check'], { encoding: 'utf8' }), /Verified 3 source-reviewed readings/);
+  assert.match(execFileSync('python3', ['scripts/import-chile-pezoa-1912.py', '--check'], { encoding: 'utf8' }), /Verified 5 source-reviewed readings/);
 });
 
 test('Edward Thomas 1917 readings retain complete poems and edition-specific details', () => {
