@@ -708,6 +708,81 @@ test('Housman poems preserve seven complete Riccardi readings and their boundari
   assert.match(execFileSync('python3', ['scripts/import-housman-riccardi-1914.py', '--check'], { encoding: 'utf8' }), /Verified 7 historical readings/);
 });
 
+test('Lampman readings preserve three complete 1888 poems and their source boundaries', () => {
+  const ids = [
+    'recognized-lampman-1888-frogs',
+    'recognized-lampman-1888-heat',
+    'recognized-lampman-1888-morning-on-the-lievres',
+  ];
+  const selected = ids.map(id => poems.find(poem => poem.id === id));
+  assert.ok(selected.every(Boolean));
+  assert.equal(poems.filter(poem => poem.id.startsWith('recognized-lampman-1888-')).length, 3);
+  assert.deepEqual(selected.map(poem => poem.text.split('\n\n').map(block => block.split('\n').length)), [
+    [1, 8, 6, 1, 8, 6, 1, 8, 6, 1, 8, 6, 1, 8, 6],
+    Array(12).fill(4),
+    [9, 16, 19],
+  ]);
+  const verseLines = poem => poem.text.split('\n')
+    .filter(line => line.trim() && !/^[IVX]+\.$/.test(line));
+  assert.deepEqual(selected.map(poem => verseLines(poem).length), [70, 48, 44]);
+  assert.match(selected[0].text, /^I\.\n\nBreathers of wisdom won without a quest,/);
+  assert.match(selected[0].text, /wintery grief.*\n[\s\S]*as æons/);
+  assert.match(selected[0].text, /That change and pain are shadows faint and fleet,\nAnd dreams are real, and life is only sweet$/);
+  assert.doesNotMatch(selected[0].text, /I heard the city time-bells/);
+  assert.match(selected[1].text, /Upward half way, or it may be/);
+  assert.match(selected[1].text, /I lift mine eyes sometimes to gaze:\nThe burning sky-line blinds my sight:/);
+  assert.match(selected[1].text, /My thoughts grow keen and clear\.$/);
+  assert.equal(selected[2].title, 'Morning on the Lièvres');
+  assert.deepEqual(selected[2].searchAliases, ['Morning on the Lièvre']);
+  assert.match(selected[2].text, /^Far above us where a jay[\s\S]*Like a dream\.\n\nFrom amid a stretch of reeds,/);
+  assert.match(selected[2].text, /swivelling whistle go,[\s\S]*Just ahead\.$/);
+  assert.match(selected[0].context, /running head “An Impression”.*complete section V/s);
+  assert.match(selected[2].context, /plural.*singular.*search alias, not a separate work/s);
+
+  const pages = [22, 28, 37];
+  const fold = text => String(text || '').normalize('NFKD').toLowerCase()
+    .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
+  for (const [index, poem] of selected.entries()) {
+    assert.equal(poem.authorId, 'archibald-lampman');
+    assert.equal(poem.authorYears, '1861–1899');
+    assert.equal(poem.country, 'Canada');
+    assert.equal(poem.language, 'English');
+    assert.equal(poem.lang, 'en');
+    assert.equal(poem.creationPlace, undefined);
+    assert.deepEqual(poem.themes, []);
+    assert.deepEqual(poem.translations, []);
+    assert.equal(poem.year, 1888);
+    assert.match(poem.yearLabel, /1888 printing.*composition date not established/);
+    assert.match(poem.rights, /public domain in the United States.*check local law.*no translation, score or recording/);
+    assert.ok(poem.source.endsWith(`#page=${pages[index]}`));
+    for (const query of [poem.title, ...(poem.searchAliases || []), 'Archibald Lampman']) {
+      assert.ok(filterPoems([poem], { language: 'English', query }).includes(poem), query);
+    }
+    assert.equal(
+      poems.filter(other => other.id !== poem.id && fold(other.title) === fold(poem.title)).length,
+      0,
+      poem.title,
+    );
+    const html = renderPoem(poem, poems, '/ai-poems/');
+    assert.ok(html.includes(`class="verse" lang="en" dir="ltr">${escapeHtml(poem.text)}`));
+    assert.ok(html.includes(escapeHtml(poem.source)));
+    assert.ok(html.includes(escapeHtml(poem.contextSource)));
+
+    const full = fold(verseLines(poem).join('\n'));
+    const opening = fold(verseLines(poem).slice(0, 2).join(''));
+    for (const other of poems.filter(item => item.id !== poem.id)) {
+      for (const text of [other.text, ...other.translations.map(item => item.text)]) {
+        const candidate = fold(text);
+        if (Math.min(full.length, candidate.length) > 80) {
+          assert.ok(!candidate.includes(full) && !full.includes(candidate), other.id);
+        }
+        assert.ok(!candidate.includes(opening), other.id);
+      }
+    }
+  }
+  assert.match(execFileSync('python3', ['scripts/import-canada-lampman-1888.py', '--check'], { encoding: 'utf8' }), /Verified 3 historical readings/);
+});
+
 test('Ady’s Őrizem a szemed preserves its complete corroborated reading', () => {
   const id = 'recognized-ady-1918-orizem';
   const selected = poems.filter(poem => poem.id === id);
@@ -3595,7 +3670,7 @@ test('Swedish search distinguishes å, ä and ö, including aliases and same-lan
 });
 
 test('the new search path leaves prior catalogue search results unchanged', () => {
-  const previous = poems.filter(poem => !['Finnish', 'Swedish', 'Galician', 'Hungarian', 'Czech'].includes(poem.language) && !poem.id.startsWith('edward-thomas-1917-') && !poem.id.startsWith('obstfelder-1893-') && !poem.id.startsWith('recognized-danish-poems-') && !poem.id.startsWith('recognized-danish-classics-') && !poem.id.startsWith('recognized-nynorsk-') && !poem.id.startsWith('recognized-norwegian-') && !poem.id.startsWith('norwegian-historical-') && !poem.id.startsWith('recognized-british-classics-') && !poem.id.startsWith('recognized-chinese-classics-') && !poem.id.startsWith('recognized-song-classics-') && !poem.id.startsWith('recognized-multilingual-classics-') && !poem.id.startsWith('recognized-world-classics-2-') && !poem.id.startsWith('recognized-world-classics-3-') && !poem.id.startsWith('recognized-world-classics-4-') && !poem.id.startsWith('recognized-world-classics-5-') && !poem.id.startsWith('recognized-world-classics-7-') && !poem.id.startsWith('recognized-world-classics-8-') && !poem.id.startsWith('recognized-european-classics-'));
+  const previous = poems.filter(poem => !['Finnish', 'Swedish', 'Galician', 'Hungarian', 'Czech'].includes(poem.language) && !poem.id.startsWith('edward-thomas-1917-') && !poem.id.startsWith('obstfelder-1893-') && !poem.id.startsWith('recognized-danish-poems-') && !poem.id.startsWith('recognized-danish-classics-') && !poem.id.startsWith('recognized-nynorsk-') && !poem.id.startsWith('recognized-norwegian-') && !poem.id.startsWith('norwegian-historical-') && !poem.id.startsWith('recognized-british-classics-') && !poem.id.startsWith('recognized-chinese-classics-') && !poem.id.startsWith('recognized-song-classics-') && !poem.id.startsWith('recognized-multilingual-classics-') && !poem.id.startsWith('recognized-world-classics-2-') && !poem.id.startsWith('recognized-world-classics-3-') && !poem.id.startsWith('recognized-world-classics-4-') && !poem.id.startsWith('recognized-world-classics-5-') && !poem.id.startsWith('recognized-world-classics-7-') && !poem.id.startsWith('recognized-world-classics-8-') && !poem.id.startsWith('recognized-european-classics-') && !poem.id.startsWith('recognized-lampman-1888-'));
   const legacy = new Map(previous.map(poem => [poem.id, normalize([
     poem.title, poem.displayTitle, poem.author, poem.authorOriginal, poem.country, poem.era, poem.form,
     poem.collection, poem.language, poem.text, ...poem.themes,

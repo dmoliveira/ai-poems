@@ -101,6 +101,58 @@ test('Carlos Pezoa 1912 poems support Spanish search and complete witness-specif
   await fallback.close();
 });
 
+test('Lampman readings support search and complete 1888-witness static readers', async () => {
+  const ids = [
+    'recognized-lampman-1888-frogs',
+    'recognized-lampman-1888-heat',
+    'recognized-lampman-1888-morning-on-the-lievres',
+  ];
+  const selected = ids.map(id => poems.find(poem => poem.id === id));
+  assert.ok(selected.every(Boolean));
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  for (const poem of selected) {
+    await page.goto(base);
+    await page.getByText(totalText, { exact: true }).waitFor();
+    for (const query of [poem.title, ...(poem.searchAliases || [])]) {
+      await page.getByLabel('Search the poetry library').fill(query);
+      const count = filterPoems(poems, { query }).length;
+      await page.getByText(`${count} ${count === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
+      assert.equal(await page.locator(`#results a[href$="/poems/${poem.id}/"]`).count(), 1, query);
+    }
+    await page.locator(`#results a[href$="/poems/${poem.id}/"]`).click();
+    assert.equal(await page.locator('#original-panel .verse').textContent(), poem.text);
+    assert.equal(await page.locator('#original-panel .verse').getAttribute('lang'), 'en');
+    assert.equal(await page.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+    assert.equal(await page.getByRole('link', { name: poem.contextSourceTitle }).getAttribute('href'), poem.contextSource);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), poem.id);
+    if (poem.title === 'The Frogs') {
+      assert.match(await page.locator('body').textContent(), /final six lines.*complete section V/s);
+    }
+    if (poem.title === 'Morning on the Lièvres') {
+      assert.match(await page.locator('body').textContent(), /1888 heading reads.*plural.*search alias/s);
+    }
+  }
+  await context.close();
+
+  const fallback = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  const staticPage = await fallback.newPage();
+  await staticPage.goto(base);
+  await staticPage.locator('#complete-index summary').click();
+  for (const poem of selected) {
+    assert.equal(await staticPage.locator(`#index-original-English a[href$="/poems/${poem.id}/"]`).count(), 1, poem.id);
+  }
+  for (const poem of selected) {
+    assert.equal((await staticPage.goto(`${base}poems/${poem.id}/`)).status(), 200);
+    assert.equal(await staticPage.locator('#original-panel .verse').textContent(), poem.text);
+    assert.equal(await staticPage.locator('#original-panel .verse').getAttribute('lang'), 'en');
+    assert.equal(await staticPage.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+    assert.ok(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), poem.id);
+  }
+  await fallback.close();
+});
+
 test('Edward Thomas 1917 poems support mobile discovery and static readers', async () => {
   const ids = ['the-owl', 'in-memoriam', 'adlestrop', 'lights-out', 'aspens']
     .map(key => `edward-thomas-1917-${key}`);
