@@ -55,8 +55,8 @@ test('Tahirih-attributed Persian saqi-nama searches and renders its complete RTL
   await fallback.close();
 });
 
-test('Carlos Pezoa 1912 poems support Spanish search and complete static readers', async () => {
-  const ids = ['el-perro-vagabundo', 'el-pintor-pereza', 'nada', 'el-organillo', 'pancho-y-tomas']
+test('Carlos Pezoa 1912 poems support Spanish search and complete witness-specific static readers', async () => {
+  const ids = ['el-perro-vagabundo', 'el-pintor-pereza', 'nada', 'el-organillo', 'pancho-y-tomas', 'alma-chilena']
     .map(key => `chile-pezoa-1912-${key}`);
   const selected = ids.map(id => poems.find(poem => poem.id === id));
   assert.ok(selected.every(Boolean));
@@ -93,6 +93,9 @@ test('Carlos Pezoa 1912 poems support Spanish search and complete static readers
     assert.equal(await staticPage.locator('#original-panel .verse').getAttribute('lang'), 'es');
     assert.equal(await staticPage.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
     assert.match(await staticPage.locator('body').textContent(), /Chile is an association through the poet/);
+    if (poem.title === 'Alma chilena') {
+      assert.match(await staticPage.locator('body').textContent(), /complete transcription of that witness, not a claim to the fullest authorial version/);
+    }
     assert.ok(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), poem.id);
   }
   await fallback.close();

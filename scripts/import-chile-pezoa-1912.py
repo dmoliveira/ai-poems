@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild five complete readings from the 1912 Alma chilena witness."""
+"""Rebuild six source-bounded readings from the 1912 Alma chilena witness."""
 
 import argparse
 import hashlib
@@ -10,9 +10,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 READINGS = ROOT / "scripts/sources/chile-pezoa-1912-readings.txt"
 POPULAR_READINGS = ROOT / "scripts/sources/chile-pezoa-1912-popular-readings.txt"
+ALMA_CHILENA_READINGS = ROOT / "scripts/sources/chile-pezoa-1912-alma-chilena.txt"
 OUTPUT = ROOT / "content/poems/chile-pezoa-1912.json"
 READINGS_SHA256 = "c958bfb2690c7f4432b526d699e2e2bb4d73b379f70aaa57cfdd16577280a226"
 POPULAR_READINGS_SHA256 = "cfaba1b2627239c44000d494859e915b9385b03576afc01cd49478bd2ac79f44"
+ALMA_CHILENA_READINGS_SHA256 = "2c00f3a130ec4046368e306a9538d6aaff88a24610ec2c94e0c460b3d509dc04"
 WITNESS_SHA256 = "8b51b9c8b506b9c35e73fdbd54fef942b1e1abaf63a37dcbf0c941d5e8008803"
 
 AUTHOR = {
@@ -103,6 +105,25 @@ WORKS = [
         ),
         "searchAliases": ["Pancho i Tomás"],
     },
+    {
+        "key": "alma-chilena",
+        "title": "Alma chilena",
+        "pages": "printed pp. 122–133",
+        "pdfPages": "118–129",
+        "pdfPage": 118,
+        "stanzas": [5] * 68,
+        "boundary": (
+            "The 340-line text in this 1912 witness has 68 quintets; this is a complete "
+            "transcription of that witness, not a claim to the fullest authorial version. "
+            "Nain Nómez (2022), following Silva Castro, describes Montenegro's 1912 text "
+            "as incomplete relative to Silva Castro's 75-stanza 1964 text and questions "
+            "the authorship of stanza 23; no later text is interpolated. The reading ends "
+            "on p. 133; its two in-line footnote markers and explanatory notes are excluded. "
+            "It ends before the separately titled 'Tarde en el hospital' on p. 134; that "
+            "adjacent poem is not included."
+        ),
+        "searchAliases": [],
+    },
 ]
 
 READING_SNAPSHOTS = [
@@ -115,6 +136,11 @@ READING_SNAPSHOTS = [
         POPULAR_READINGS,
         POPULAR_READINGS_SHA256,
         ["el-organillo", "pancho-y-tomas"],
+    ),
+    (
+        ALMA_CHILENA_READINGS,
+        ALMA_CHILENA_READINGS_SHA256,
+        ["alma-chilena"],
     ),
 ]
 
@@ -176,14 +202,25 @@ def build_records():
             raise ValueError(f"Incomplete source or reading: {work['key']}")
 
         source_url = f"{WITNESS_URL}?page={work['pdfPage']}"
+        reading_label = (
+            "This complete transcription of the 1912 witness"
+            if work["key"] == "alma-chilena"
+            else "This complete reading"
+        )
         context = (
-            f"This complete reading follows the separately headed poem on {work['pages']} "
+            f"{reading_label} follows the separately headed poem on {work['pages']} "
             f"of {AUTHOR['edition']}. {work['boundary']} The source catalogue's 1912 date "
             "identifies this witness, not necessarily the composition date. The text retains "
             "the page images' historical wording, spelling, printed verse lines and stanza "
             "boundaries; typeface, indentation and spacing are normalized. Memoria Chilena "
-            "identifies Pezoa as a Chilean poet and names these works individually. Chile is "
-            "an association through the poet, not a claim about where a poem was written."
+            "identifies Pezoa as a Chilean poet and names these works individually. "
+            + (
+                "It describes 'Alma chilena' specifically as one of his most accomplished "
+                "and cited poems. "
+                if work["key"] == "alma-chilena"
+                else ""
+            )
+            + "Chile is an association through the poet, not a claim about where a poem was written."
         )
         records.append({
             "id": f"chile-pezoa-1912-{work['key']}",
@@ -218,8 +255,8 @@ def build_records():
         })
 
     ids = [record["id"] for record in records]
-    if len(records) != 5 or len(ids) != len(set(ids)):
-        raise ValueError("Expected five distinct Pezoa records")
+    if len(records) != 6 or len(ids) != len(set(ids)):
+        raise ValueError("Expected six distinct Pezoa records")
     if any(record["country"] != "Chile" or record["year"] != 1912 for record in records):
         raise ValueError("Unexpected place or witness year")
     return records
