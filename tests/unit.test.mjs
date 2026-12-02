@@ -112,6 +112,101 @@ test('underrepresented-place readings are complete, distinct, and source-linked'
   assert.match(execFileSync('python3', ['scripts/import-underrepresented-places.py', '--check'], { encoding: 'utf8' }), /Verified 15 source-reviewed readings/);
 });
 
+test('Venezuela, Wales, and Czechia readings retain complete, distinct source texts', () => {
+  const keys = [
+    'bello-el-anauco', 'bello-a-un-saman', 'bello-victoria-bailen',
+    'davies-the-example', 'davies-in-may', 'davies-the-flood',
+    'neruda-dedova-misa', 'neruda-vsim-jsem-byl-rad', 'neruda-nasel-jsem-se',
+  ];
+  const selected = keys.map(key => poems.find(poem => poem.id === `underrepresented-places-vwc-${key}`));
+  assert.ok(selected.every(Boolean));
+  assert.equal(poems.filter(poem => poem.id.startsWith('underrepresented-places-vwc-')).length, 9);
+  assert.deepEqual(selected.map(lineCount), [54, 62, 14, 12, 24, 18, 20, 64, 35]);
+  assert.deepEqual(selected.map(poem => poem.text.split('\n\n').map(stanza => stanza.split('\n').length)), [
+    [12, 18, 24], [4, 8, 8, 8, 6, 8, 8, 4, 8], [4, 4, 3, 3],
+    [6, 6], [24], [6, 6, 6],
+    [4, 4, 4, 4, 4], Array(8).fill(8), Array(5).fill(7),
+  ]);
+  assert.deepEqual(selected.map(poem => createHash('sha256').update(poem.text).digest('hex')), [
+    '46dbc04daee2f15bc700fad164f2e44c0d9d6476bc498bd8aa44dce0173914a1',
+    'c223674f32435f6f34bb7cb05494ee69d1c54321348c611751597285b114a486',
+    'e5a4ff1126160347afa3192ee81952a3a8f292b055675443e3abb1c020687583',
+    'bee54b313b1c737c5fdf72e74ccfe75329fdf57ecb99977b4a6ece98947be976',
+    'ccfb2b6caad336ca4616727832469cd6698f61f50649cfdd08182347a3f6c881',
+    'bc8deea7dd307eaa5d8e0e49e87542a4c38819bf1122b8c5a7820511aad63d04',
+    '348baf9eee0fa9a3282ee9c3b0d981cda4d2d410196eae01b79bdb5c92a91ed9',
+    '5a1ece98ae7f20c97f375d0933ade14a0627d78b9195f5be822ea3c46e781d05',
+    '9a206a381fd9f5ff87489181a00d0d49b2e441b045a68ebe2593f73e9719e91a',
+  ]);
+  assert.deepEqual(selected.map(poem => poem.source), [
+    'https://archive.org/details/andres-bello-obras-completas-tomo-3-poesias/page/n3/mode/1up',
+    'https://archive.org/details/andres-bello-obras-completas-tomo-3-poesias/page/n30/mode/1up',
+    'https://archive.org/details/andres-bello-obras-completas-tomo-3-poesias/page/n37/mode/1up',
+    'https://archive.org/details/songsofjoyothers00davi/page/n17/mode/1up',
+    'https://archive.org/details/songsofjoyothers00davi/page/n18/mode/1up',
+    'https://archive.org/details/songsofjoyothers00davi/page/n22/mode/1up',
+    'https://archive.org/details/knihyverodjanan00nerugoog/page/n101/mode/1up',
+    'https://archive.org/details/knihyverodjanan00nerugoog/page/n192/mode/1up',
+    'https://archive.org/details/knihyverodjanan00nerugoog/page/n203/mode/1up',
+  ]);
+
+  const expectedPlaces = { Venezuela: 3, Wales: 3, Czechia: 3 };
+  assert.deepEqual(Object.fromEntries(Object.keys(expectedPlaces).map(place => [
+    place, selected.filter(poem => poem.country === place).length,
+  ])), expectedPlaces);
+  assert.deepEqual(selected.map(poem => [poem.language, poem.lang]), [
+    ['Spanish', 'es'], ['Spanish', 'es'], ['Spanish', 'es'],
+    ['English', 'en'], ['English', 'en'], ['English', 'en'],
+    ['Czech', 'cs'], ['Czech', 'cs'], ['Czech', 'cs'],
+  ]);
+  assert.deepEqual(selected.map(poem => poem.year), [1883, 1883, 1883, 1911, 1911, 1911, 1873, 1873, 1873]);
+  assert.match(selected[8].yearLabel, /1873 printing.*Za zimy 1871/);
+  assert.match(selected[8].context, /witness caption, not treated as the 1873 collection's publication year/);
+  assert.match(selected[0].context, /i for y and j.*márjen.*estijios/);
+  assert.match(selected[2].context, /14-line sonnet ends on p\. 35.*Recuerdo.*p\. 36/);
+  assert.match(selected[4].context, /page turn.*no stanza break is inferred/);
+  assert.match(selected[6].context, /'svadlé' and 'Hlele'.*retained/);
+  assert.match(selected[7].context, /'rmut' and 'začniž'.*retained/);
+  assert.match(selected[8].text, /přesněn ráj/);
+  assert.match(selected[8].text, /trapné u nevoli/);
+
+  const queries = [
+    ['El Anauco'], ['A un Samán'], ['Victoria de Bailén'],
+    ['A Butterfly'], ['In May'], ['The Flood'],
+    ['Dedova misa'], ['Vsim jsem byl rad'], ['Nasel jsem se'],
+  ];
+  const fold = text => String(text || '').normalize('NFKD').toLowerCase()
+    .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
+  assert.equal(poems.filter(poem => poem.authorId === 'andres-bello' && fold(poem.title) === fold('La agricultura de la zona tórrida')).length, 1);
+  assert.equal(poems.filter(poem => poem.authorId === 'w-h-davies' && fold(poem.title) === fold('Leisure')).length, 1);
+  for (const [index, added] of selected.entries()) {
+    assert.equal(added.creationPlace, undefined);
+    assert.deepEqual(added.translations, []);
+    if (index !== 8) assert.match(added.yearLabel, /printing.*composition date not established/);
+    assert.match(added.rights, /public domain in the United States.*check local law.*No translation, score or recording/);
+    assert.match(added.context, /associated place is not a claim about where the poem was written/);
+    for (const query of queries[index]) assert.ok(filterPoems([added], { language: added.language, query }).includes(added), query);
+    const html = renderPoem(added, poems, '/ai-poems/');
+    assert.ok(html.includes(`class="verse" lang="${added.lang}" dir="ltr">${escapeHtml(added.text)}`));
+    assert.ok(html.includes(escapeHtml(added.source)));
+
+    const names = [added.title, ...(added.searchAliases || [])].map(fold);
+    const full = fold(added.text);
+    const opening = fold(added.text.split('\n').filter(Boolean).slice(0, 2).join(''));
+    for (const other of poems.filter(poem => poem.id !== added.id)) {
+      if (other.authorId === added.authorId) {
+        assert.ok(!names.some(name => [other.title, ...(other.searchAliases || [])].some(title => fold(title) === name)), other.id);
+      }
+      for (const text of [other.text, ...other.translations.map(item => item.text)]) {
+        const candidate = fold(text);
+        if (Math.min(full.length, candidate.length) > 80) assert.ok(!candidate.includes(full) && !full.includes(candidate), `${added.id} overlaps ${other.id}`);
+        assert.ok(!candidate.includes(opening), `${added.id} opening overlaps ${other.id}`);
+      }
+    }
+  }
+  assert.match(execFileSync('python3', ['scripts/import-underrepresented-places-venezuela-wales-czechia.py', '--check'], { encoding: 'utf8' }), /Verified 9 source-reviewed readings/);
+});
+
 test('Edward Thomas 1917 readings retain complete poems and edition-specific details', () => {
   const ids = ['the-owl', 'in-memoriam', 'adlestrop', 'lights-out', 'aspens']
     .map(key => `edward-thomas-1917-${key}`);
@@ -9215,7 +9310,8 @@ test('reviewed poet associations preserve sources, texts and legacy place filter
     assert.ok(renderPoet(poet, '/ai-poems/').includes(escapeHtml(years)));
     for (const place of places) {
       assert.ok(filterPoems(poems, { country: place }).some(p => p.id === id), `${id}: ${place}`);
-      assert.equal(contextualCounts(poems, { author: poem.author }).country.get(place), 1, `${id}: ${place}`);
+      const expectedCount = authorId === 'andres-bello' && place === 'Venezuela' ? 4 : 1;
+      assert.equal(contextualCounts(poems, { author: poem.author }).country.get(place), expectedCount, `${id}: ${place}`);
     }
   }
   for (const place of ['Venezuela', 'United States']) assert.equal(filterPoems(poems, { country: place }).length, filterPoems(original, { country: place }).length);

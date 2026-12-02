@@ -854,6 +854,61 @@ test('Czech classics support mobile search, preference, saved state and static r
   await fallback.close();
 });
 
+test('Venezuela, Wales, and Czechia readings support original-language discovery and static reading', async () => {
+  const ids = [
+    'bello-el-anauco', 'bello-a-un-saman', 'bello-victoria-bailen',
+    'davies-the-example', 'davies-in-may', 'davies-the-flood',
+    'neruda-dedova-misa', 'neruda-vsim-jsem-byl-rad', 'neruda-nasel-jsem-se',
+  ].map(key => `underrepresented-places-vwc-${key}`);
+  const selected = ids.map(id => poems.find(poem => poem.id === id));
+  assert.ok(selected.every(Boolean));
+  const queries = [
+    'El Anauco', 'A un Samán', 'Victoria de Bailén',
+    'A Butterfly', 'In May', 'The Flood',
+    'Dedova misa', 'Vsim jsem byl rad', 'Nasel jsem se',
+  ];
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.getByText(totalText, { exact: true }).waitFor();
+  for (const [index, poem] of selected.entries()) {
+    if (index) {
+      await page.goto(base);
+      await page.getByText(totalText, { exact: true }).waitFor();
+    }
+    await page.locator('#filter-summary').click();
+    await page.getByLabel('Original language').selectOption(poem.language);
+    await page.getByLabel('Search the poetry library').fill(queries[index]);
+    const count = filterPoems(poems, { language: poem.language, query: queries[index] }).length;
+    await page.getByText(`${count} ${count === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
+    const result = page.locator(`#results a[href$="/poems/${poem.id}/"]`);
+    while (!await result.count() && await page.locator('#show-more').isVisible()) await page.locator('#show-more').click();
+    assert.equal(await result.count(), 1, queries[index]);
+    await result.click();
+    assert.equal(await page.locator('#original-panel .verse').textContent(), poem.text);
+    assert.equal(await page.locator('#original-panel .verse').getAttribute('lang'), poem.lang);
+    assert.equal(await page.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), poem.id);
+  }
+  await context.close();
+
+  const fallback = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  const staticPage = await fallback.newPage();
+  await staticPage.goto(base);
+  await staticPage.locator('#complete-index summary').click();
+  for (const poem of selected) assert.equal(await staticPage.locator(`#index-original-${poem.language} a[href$="/poems/${poem.id}/"]`).count(), 1);
+  for (const poem of selected) {
+    assert.equal((await staticPage.goto(`${base}poems/${poem.id}/`)).status(), 200);
+    assert.equal(await staticPage.locator('#original-panel .verse').textContent(), poem.text);
+    assert.equal(await staticPage.locator('#original-panel .verse').getAttribute('lang'), poem.lang);
+    assert.equal(await staticPage.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+    assert.ok(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), poem.id);
+  }
+  await staticPage.goto(`${base}poems/${ids[8]}/`);
+  assert.match(await staticPage.locator('body').textContent(), /Za zimy 1871.*not treated as the 1873 collection's publication year/);
+  await fallback.close();
+});
+
 test('Czech search and poet directory distinguish letters without changing legacy names', async () => {
   const example = { ...poems[0], language: 'Czech', lang: 'cs', direction: 'ltr', authorOriginal: '', authorAliases: [], searchAliases: [], translations: [] };
   const sample = [
@@ -9064,9 +9119,10 @@ test('reviewed poet places have matching counts, sources and static reader pages
   for (const [place, author] of [['England', 'Andrés Bello'], ['Venezuela', 'Andrés Bello'], ['United States', 'R. Nathaniel Dett']]) {
     const params = new URLSearchParams({ country: place, author });
     await page.goto(`${base}?${params}#explore`);
-    await page.getByText('1 poem found', { exact: true }).waitFor();
+    const count = filterPoems(poems, { country: place, author }).length;
+    await page.getByText(`${count} ${count === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
     assert.equal(await page.locator('#filter-country').inputValue(), place);
-    assert.equal(await page.locator('#filter-country option:checked').textContent(), `${place} (1)`);
+    assert.equal(await page.locator('#filter-country option:checked').textContent(), `${place} (${count})`);
   }
   await context.close();
 
