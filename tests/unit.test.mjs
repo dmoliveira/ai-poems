@@ -3809,7 +3809,7 @@ test('Swedish search distinguishes å, ä and ö, including aliases and same-lan
 });
 
 test('the new search path leaves prior catalogue search results unchanged', () => {
-  const previous = poems.filter(poem => !['Finnish', 'Swedish', 'Galician', 'Hungarian', 'Czech'].includes(poem.language) && !poem.id.startsWith('edward-thomas-1917-') && !poem.id.startsWith('obstfelder-1893-') && !poem.id.startsWith('recognized-danish-poems-') && !poem.id.startsWith('recognized-danish-classics-') && !poem.id.startsWith('recognized-nynorsk-') && !poem.id.startsWith('recognized-norwegian-') && !poem.id.startsWith('norwegian-historical-') && !poem.id.startsWith('recognized-british-classics-') && !poem.id.startsWith('recognized-chinese-classics-') && !poem.id.startsWith('recognized-song-classics-') && !poem.id.startsWith('recognized-multilingual-classics-') && !poem.id.startsWith('recognized-world-classics-2-') && !poem.id.startsWith('recognized-world-classics-3-') && !poem.id.startsWith('recognized-world-classics-4-') && !poem.id.startsWith('recognized-world-classics-5-') && !poem.id.startsWith('recognized-world-classics-7-') && !poem.id.startsWith('recognized-world-classics-8-') && !poem.id.startsWith('recognized-european-classics-') && !poem.id.startsWith('recognized-lampman-1888-'));
+  const previous = poems.filter(poem => !['Finnish', 'Swedish', 'Estonian', 'Galician', 'Hungarian', 'Czech'].includes(poem.language) && !poem.id.startsWith('edward-thomas-1917-') && !poem.id.startsWith('obstfelder-1893-') && !poem.id.startsWith('recognized-danish-poems-') && !poem.id.startsWith('recognized-danish-classics-') && !poem.id.startsWith('recognized-nynorsk-') && !poem.id.startsWith('recognized-norwegian-') && !poem.id.startsWith('norwegian-historical-') && !poem.id.startsWith('recognized-british-classics-') && !poem.id.startsWith('recognized-chinese-classics-') && !poem.id.startsWith('recognized-song-classics-') && !poem.id.startsWith('recognized-multilingual-classics-') && !poem.id.startsWith('recognized-world-classics-2-') && !poem.id.startsWith('recognized-world-classics-3-') && !poem.id.startsWith('recognized-world-classics-4-') && !poem.id.startsWith('recognized-world-classics-5-') && !poem.id.startsWith('recognized-world-classics-7-') && !poem.id.startsWith('recognized-world-classics-8-') && !poem.id.startsWith('recognized-european-classics-') && !poem.id.startsWith('recognized-lampman-1888-'));
   const legacy = new Map(previous.map(poem => [poem.id, normalize([
     poem.title, poem.displayTitle, poem.author, poem.authorOriginal, poem.country, poem.era, poem.form,
     poem.collection, poem.language, poem.text, ...poem.themes,
@@ -9612,6 +9612,53 @@ test('Thompson’s Hound of Heaven retains the complete 1893 scan reading and sp
   assert.match(poem.rights, /public domain in the United States.*NOT_IN_COPYRIGHT.*check local law/);
   assert.ok(filterPoems(poems, { theme: 'Faith' }).includes(poem));
   assert.equal(groupPoets(poems).find(group => group.id === 'francis-thompson').poems.length, 1);
+});
+test('Koidula’s Sind surmani preserves the complete 1867 Estonian reading and language support', () => {
+  const poem = poems.find(p => p.id === 'lydia-koidula-sind-surmani-1867');
+  assert.ok(poem);
+  assert.equal(poem.authorId, 'lydia-koidula');
+  assert.equal(poem.authorYears, '1843–1886');
+  assert.equal(poem.country, 'Estonia');
+  assert.equal(poem.language, 'Estonian');
+  assert.equal(poem.lang, 'et');
+  assert.equal(poem.form, 'Lyric');
+  assert.equal(poem.source, 'https://commons.wikimedia.org/wiki/File:Emmaj%C3%B6e_%C3%96pik_1867_Koidula.pdf?page=14');
+  assert.equal(poem.sourceTitle, 'Lydia Koidula · Emmajöe Öpik (1867; cover date 1866), PDF pp. 14–15 (leaf labels 13, 11)');
+  assert.equal(poem.contextSource, 'https://sa.laulupidu.ee/ajalugu/i-laulupidu/');
+  assert.equal(poem.year, 1867);
+  assert.equal(poem.creationPlace, undefined);
+  assert.equal(lineCount(poem), 32);
+  assert.deepEqual(poem.text.split('\n\n').map(stanza => stanza.split('\n').length), [8, 8, 8, 8]);
+  assert.equal(createHash('sha256').update(poem.text).digest('hex'), '55720655dfe6f1884ee933336b917c1862d6d5c9fc6096a55f5f508f12659762');
+  assert.match(poem.text, /^Sind surmani kül tahan,/);
+  assert.match(poem.text, /Mo õitsew Eestirada,/);
+  assert.match(poem.text, /So silmis pisarad\? –/);
+  assert.match(poem.text, /Aeg annab arutust!$/);
+  assert.match(poem.context, /PDF pp\. 14–15 \(the leaves are numbered 13 and 11\)/);
+  assert.match(poem.context, /next separately headed poem begins on PDF p\. 16, numbered 15/);
+  assert.match(poem.context, /second anonymous collection/);
+  assert.match(poem.context, /1869 program.*Koidula with the words.*Kunileid with the music/);
+  assert.deepEqual(poem.themes, ['Home', 'Hope']);
+  assert.equal(poem.themes.includes('Faith'), false);
+  assert.deepEqual(poem.translations, []);
+  assert.match(poem.rights, /public domain in the United States.*check local law/);
+  assert.ok(readingLanguages.includes('Estonian'));
+  assert.ok(filterPoems(poems, { language: 'Estonian', query: 'õitsew' }).includes(poem));
+  assert.ok(filterPoems(poems, { language: 'Estonian', query: 'o\u0303itsew' }).includes(poem));
+  assert.deepEqual(filterPoems([poem], { language: 'Estonian', query: 'oitsew' }), []);
+  assert.ok(filterPoems(poems, { from: '1867', to: '1867' }).includes(poem));
+  assert.ok(filterPoems(poems, { country: 'Estonia' }).includes(poem));
+  assert.equal(poems.filter(p => p.authorId === 'lydia-koidula').length, 1);
+
+  const html = renderPoem(poem, poems, '/ai-poems/');
+  assert.ok(html.includes(`class="verse" lang="et" dir="ltr">${escapeHtml(poem.text)}`));
+  const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.equal(schema.inLanguage, 'et');
+  assert.equal(schema.datePublished, undefined);
+  const home = renderHome(poems, '/ai-poems/');
+  assert.ok(home.includes('<option value="Estonian">Estonian</option>'));
+  assert.ok(home.includes('Estonian searches preserve õ, ä, ö, ü, š and ž'));
+  assert.ok(home.includes('data-search-language="et"'));
 });
 test('reviewed poet associations preserve sources, texts and legacy place filters', () => {
   const cases = [
