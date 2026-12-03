@@ -9588,6 +9588,31 @@ test('Francis and Jacopone originals retain reviewed editions and separate witne
     for (const poem of selected.filter(p => p.authorId === id)) assert.ok(poet.poems.some(p => p.id === poem.id));
   }
 });
+test('Thompson’s Hound of Heaven retains the complete 1893 scan reading and specific Faith evidence', () => {
+  const poem = poems.find(p => p.id === 'francis-thompson-hound-of-heaven-1893');
+  assert.ok(poem);
+  assert.equal(poem.authorId, 'francis-thompson');
+  assert.equal(poem.authorYears, '1859–1907');
+  assert.equal(poem.source, 'https://archive.org/download/poemsthomrich/poemsthomrich.pdf#page=60');
+  assert.equal(poem.sourceTitle, 'Francis Thompson · Poems (1893), printed pp. 48–54 / PDF pp. 60–66');
+  assert.equal(poem.contextSource, 'https://en.wikisource.org/w/index.php?title=Dictionary_of_National_Biography,_1912_supplement/Thompson,_Francis&oldid=10793096');
+  assert.equal(poem.year, null);
+  assert.equal(poem.creationPlace, undefined);
+  assert.equal(lineCount(poem), 182);
+  assert.equal(createHash('sha256').update(poem.text).digest('hex'), '85893db15a5b057c39ba3cdeb6d75a0dbb4e8cc2c228534bedc597763b6834d6');
+  assert.match(poem.text, /^I fled Him, down the nights and down the days;/);
+  assert.match(poem.text, /For ah! we know not what each other says/);
+  assert.match(poem.text, /Rise, clasp My hand, and come\.”\n\nHalts by me that footfall:/);
+  assert.match(poem.text, /Thou dravest love from thee, who dravest Me\.”$/);
+  assert.match(poem.context, /strictest catholic dogma/);
+  assert.match(poem.context, /conflict between human and divine love/);
+  assert.deepEqual(poem.themes, ['Faith']);
+  assert.deepEqual(poem.translations, []);
+  assert.deepEqual(associatedPlaces(poem), ['England']);
+  assert.match(poem.rights, /public domain in the United States.*NOT_IN_COPYRIGHT.*check local law/);
+  assert.ok(filterPoems(poems, { theme: 'Faith' }).includes(poem));
+  assert.equal(groupPoets(poems).find(group => group.id === 'francis-thompson').poems.length, 1);
+});
 test('reviewed poet associations preserve sources, texts and legacy place filters', () => {
   const cases = [
     { id: 'castellana-072', authorId: 'andres-bello', years: '1781–1865', places: ['Venezuela', 'England', 'Chile'], source: 'https://www.gutenberg.org/files/65880/65880-h/65880-h.htm#P072', sourceTitle: 'Project Gutenberg · Las cien mejores poesías, 1910, no. 72', contextSource: 'https://uchile.cl/presentacion/historia/rectores-de-la-u-de-chile/andres-bello-lopez-1843-1865', contextSourceTitle: 'Universidad de Chile · Andrés Bello biography', digest: '17497bcd8cbbb154613010d62bb98115e0a8045ba32327bab819cca81565ce68' },
