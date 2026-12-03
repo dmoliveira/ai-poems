@@ -112,6 +112,58 @@ test('underrepresented-place readings are complete, distinct, and source-linked'
   assert.match(execFileSync('python3', ['scripts/import-underrepresented-places.py', '--check'], { encoding: 'utf8' }), /Verified 15 source-reviewed readings/);
 });
 
+test('Eguren, Liiv, and Cavalcanti readings preserve three historical witnesses', () => {
+  const ids = [
+    'source-review-eguren-los-reyes-rojos',
+    'source-review-liiv-ta-lendab-mesipuu-poole',
+    'source-review-cavalcanti-perchio-non-spero',
+  ];
+  const selected = ids.map(id => poems.find(poem => poem.id === id));
+  assert.ok(selected.every(Boolean));
+  assert.deepEqual(selected.map(lineCount), [15, 16, 46]);
+  assert.deepEqual(selected.map(poem => poem.text.split('\n\n').map(stanza => stanza.split('\n').length)), [
+    [3, 3, 3, 3, 3], [8, 8], [6, 10, 10, 10, 10],
+  ]);
+  assert.deepEqual(selected.map(poem => [poem.country, poem.language, poem.lang]), [
+    ['Peru', 'Spanish', 'es'], ['Estonia', 'Estonian', 'et'], ['Italy', 'Italian', 'it'],
+  ]);
+  assert.deepEqual(selected.map(poem => poem.form), ['Lyric', 'Lyric', 'Ballata']);
+  assert.deepEqual(selected.map(poem => poem.source), [
+    'https://repositoriodigital.bnp.gob.pe/bnp/recursos/2/pdf/jose-maria-eguren/simbolicas-1911.pdf#page=32',
+    'https://www.digar.ee/arhiiv/et/books/13093',
+    'https://archive.org/details/lerimecura00cavauoft/page/n197/mode/1up',
+  ]);
+
+  const [eguren, liiv, cavalcanti] = selected;
+  assert.match(eguren.text, /combaten dos reyes rojos/);
+  assert.match(eguren.context, /rather than silently changed to “los”/);
+  assert.match(liiv.context, /1905 Linda.*expanded 1910.*only the 1909 witness/);
+  assert.match(cavalcanti.context, /six-line ripresa.*four ten-line stanzas/);
+  assert.match(cavalcanti.text, /Perch’ io non spero di tornar già mai,[\s\S]*sempre nel suo valore\.$/);
+
+  const aliases = [
+    'Los reyes rojos',
+    'Ta lendab mesipuu poole…',
+    'Perch’i’ no spero di tornar giammai',
+  ];
+  for (const [index, poem] of selected.entries()) {
+    assert.ok(filterPoems([poem], { query: aliases[index] }).includes(poem), aliases[index]);
+    assert.match(poem.contextSource, /^https:\/\//);
+    assert.match(poem.rights, /public domain in the United States.*check local law/);
+    assert.deepEqual(poem.translations, []);
+    const fold = text => String(text || '').normalize('NFKD').toLowerCase()
+      .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
+    const opening = fold(poem.text.split('\n').slice(0, 2).join(' '));
+    for (const other of poems.filter(item => item.id !== poem.id)) {
+      for (const text of [other.text, ...other.translations.map(item => item.text)]) {
+        const candidate = fold(text);
+        assert.ok(!candidate.includes(opening), `${poem.id} opening overlaps ${other.id}`);
+      }
+    }
+  }
+  assert.match(execFileSync('python3', ['scripts/import-source-review-three-poems.py', '--check'], { encoding: 'utf8' }), /Verified 3 source-reviewed readings/);
+});
+
 test('Venezuela, Wales, and Czechia readings retain complete, distinct source texts', () => {
   const keys = [
     'bello-el-anauco', 'bello-a-un-saman', 'bello-victoria-bailen',
