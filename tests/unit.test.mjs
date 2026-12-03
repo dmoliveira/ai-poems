@@ -783,6 +783,66 @@ test('Lampman readings preserve three complete 1888 poems and their source bound
   assert.match(execFileSync('python3', ['scripts/import-canada-lampman-1888.py', '--check'], { encoding: 'utf8' }), /Verified 3 historical readings/);
 });
 
+test('Lampman’s 1894 Atlantic reading preserves its complete first-printing witness', () => {
+  const id = 'recognized-lampman-1894-city-of-end-of-things';
+  const selected = poems.filter(poem => poem.id === id);
+  assert.equal(selected.length, 1);
+  const [poem] = selected;
+  assert.equal(poems.filter(item => item.id.startsWith('recognized-lampman-1894-')).length, 1);
+  assert.equal(poem.title, 'The City of the End of Things');
+  assert.deepEqual(poem.searchAliases, ['The City at the End of Things']);
+  assert.equal(lineCount(poem), 88);
+  assert.deepEqual(poem.text.split('\n\n').map(stanza => stanza.split('\n').length), [8, 20, 16, 20, 24]);
+  assert.match(poem.text, /^Beside the pounding cataracts[\s\S]*'T is builded in the dismal tracts/);
+  assert.match(poem.text, /The City of the End of Things\.\n\nIts roofs and iron towers/);
+  assert.match(poem.text, /Through its grim depths reëchoing,/);
+  assert.match(poem.text, /Or mind or soul,— an idiot!/);
+  assert.match(poem.text, /And with the masters' touch shall flee\nTheir incommunicable skill\./);
+  assert.match(poem.text, /For the grim Idiot at the gate\nIs deathless and eternal there!$/);
+  assert.doesNotMatch(poem.text, /leafless tracts/);
+  assert.equal(poem.authorId, 'archibald-lampman');
+  assert.equal(poem.authorYears, '1861–1899');
+  assert.equal(poem.country, 'Canada');
+  assert.equal(poem.language, 'English');
+  assert.equal(poem.lang, 'en');
+  assert.equal(poem.creationPlace, undefined);
+  assert.deepEqual(poem.themes, []);
+  assert.deepEqual(poem.translations, []);
+  assert.equal(poem.year, 1894);
+  assert.match(poem.yearLabel, /March 1894 publication.*composition date not established/);
+  assert.match(poem.rights, /March 1894 printing is public domain in the United States.*died in 1899.*check local law/s);
+  assert.match(poem.context, /best-known poems.*1899.*1900.*leafless tracts.*dismal tracts.*one work/s);
+  assert.match(poem.sourceTitle, /printed pp\. 350–352 \/ PDF pp\. 362–364/);
+  assert.ok(poem.source.endsWith('#page=362'));
+
+  for (const query of [poem.title, ...poem.searchAliases, 'Beside the pounding cataracts', 'dismal tracts', 'Archibald Lampman']) {
+    assert.ok(filterPoems([poem], { language: 'English', query }).includes(poem), query);
+  }
+
+  const fold = text => String(text || '').normalize('NFKD').toLowerCase()
+    .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
+  const titleKeys = new Set([poem.title, ...poem.searchAliases].map(fold));
+  for (const other of poems.filter(item => item.id !== id)) {
+    assert.ok(![other.title, ...(other.searchAliases || [])].some(title => titleKeys.has(fold(title))), other.id);
+  }
+  const full = fold(poem.text);
+  const opening = fold(poem.text.split('\n').filter(Boolean).slice(0, 2).join(''));
+  for (const other of poems.filter(item => item.id !== id)) {
+    for (const text of [other.text, ...other.translations.map(translation => translation.text)]) {
+      const candidate = fold(text);
+      if (Math.min(full.length, candidate.length) > 80) {
+        assert.ok(!candidate.includes(full) && !full.includes(candidate), other.id);
+      }
+      assert.ok(!candidate.includes(opening), other.id);
+    }
+  }
+  const html = renderPoem(poem, poems, '/ai-poems/');
+  assert.ok(html.includes(`class="verse" lang="en" dir="ltr">${escapeHtml(poem.text)}`));
+  assert.ok(html.includes(escapeHtml(poem.source)));
+  assert.ok(html.includes(escapeHtml(poem.contextSource)));
+  assert.match(execFileSync('python3', ['scripts/import-canada-lampman-1894.py', '--check'], { encoding: 'utf8' }), /Verified 1 historical reading/);
+});
+
 test('Ady’s Őrizem a szemed preserves its complete corroborated reading', () => {
   const id = 'recognized-ady-1918-orizem';
   const selected = poems.filter(poem => poem.id === id);
