@@ -138,6 +138,23 @@ def spanish(soup):
                 "contextSource": "https://uchile.cl/presentacion/historia/rectores-de-la-u-de-chile/andres-bello-lopez-1843-1865",
                 "contextSourceTitle": "Universidad de Chile · Andrés Bello biography",
             })
+        if number == "073" and source_author == "DON JOSÉ MARÍA HEREDIA":
+            record.update({
+                "authorYears": "1803–1839",
+                "country": "Cuba / Mexico",
+                "context": record["context"] + " Heredia was born in Santiago de Cuba and later made Mexico his adopted country, where he held public and academic posts. These places describe the poet, not necessarily where this poem was written; the Real Academia de la Historia separately reports that he composed this ode at the Canadian Falls.",
+                "creationPlace": "Niagara Falls (Canadian side)",
+                "contextSource": "https://historia-hispanica.rah.es/biografias/21735-jose-maria-heredia-y-campuzano",
+                "contextSourceTitle": "Real Academia de la Historia · José María Heredia y Campuzano biography",
+            })
+        if number == "086" and source_author == "DOÑA GERTRUDIS GÓMEZ DE AVELLANEDA":
+            record.update({
+                "authorYears": "1814–1873",
+                "country": "Cuba / Spain",
+                "context": record["context"] + " Avellaneda was born in Puerto Príncipe (now Camagüey), Cuba, moved to Spain in 1836, returned to Cuba in 1859, and later returned to Spain. These places describe the poet, not necessarily where this poem was written; its composition place is not established here.",
+                "contextSource": "https://www.cervantesvirtual.com/portales/gertrudis_gomez_de_avellaneda/biografia",
+                "contextSourceTitle": "Biblioteca Virtual Miguel de Cervantes · Gertrudis Gómez de Avellaneda biography",
+            })
         record["anonymous"] = source_author in {"ROMANCES VIEJOS", "ANÓNIMO", "ANÓNIMO SEVILLANO"}
         records.append(record)
     return records
