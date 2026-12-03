@@ -9308,6 +9308,50 @@ test('Thompson’s Hound of Heaven supports Faith discovery and complete static 
   await staticContext.close();
 });
 
+test('Koidula’s 1867 Estonian lyric searches and renders completely with or without JavaScript', async () => {
+  const poem = poems.find(item => item.id === 'lydia-koidula-sind-surmani-1867');
+  assert.ok(poem);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(base);
+  await page.getByText(totalText, { exact: true }).waitFor();
+  assert.match(await page.locator('#search-spelling-note').textContent(), /Estonian searches preserve õ, ä, ö, ü, š and ž/);
+  await page.locator('#filter-summary').click();
+  await page.getByLabel('Original language').selectOption('Estonian');
+  const query = 'o\u0303itsew';
+  await page.getByLabel('Search the poetry library').fill(query);
+  const count = filterPoems(poems, { language: 'Estonian', query }).length;
+  await page.getByText(`${count} ${count === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
+  const result = page.locator(`#results a[href$="/poems/${poem.id}/"]`);
+  assert.equal(await result.count(), 1);
+  await page.locator('.poet-directory summary').click();
+  const poetFinder = page.getByRole('searchbox', { name: 'Find a poet or voice' });
+  await poetFinder.fill('Lydia Koidula');
+  assert.equal(await page.locator('#poet-list a[href$="/poets/lydia-koidula/"]').isVisible(), true);
+  await result.click();
+  const verse = page.locator('#original-panel .verse');
+  assert.equal(await verse.textContent(), poem.text);
+  assert.equal(await verse.getAttribute('lang'), 'et');
+  assert.equal(await verse.getAttribute('dir'), 'ltr');
+  assert.equal(await page.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+  assert.equal(await page.getByRole('link', { name: `${poem.contextSourceTitle} ↗` }).getAttribute('href'), poem.contextSource);
+  assert.ok((await page.locator('.source-note').textContent()).includes(poem.rights));
+  await page.getByLabel('Preferred reading language', { exact: true }).selectOption('Estonian');
+  assert.equal(await page.getByLabel('Preferred reading language', { exact: true }).inputValue(), 'Estonian');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await context.close();
+
+  const staticContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  const staticPage = await staticContext.newPage();
+  assert.equal((await staticPage.goto(`${base}poems/${poem.id}/`)).status(), 200);
+  assert.equal(await staticPage.locator('#original-panel .verse').textContent(), poem.text);
+  assert.equal(await staticPage.locator('#original-panel .verse').getAttribute('lang'), 'et');
+  assert.equal(await staticPage.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+  assert.ok((await staticPage.locator('.source-note').textContent()).includes(poem.rights));
+  assert.ok(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await staticContext.close();
+});
+
 test('reviewed poet places have matching counts, sources and static reader pages', async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
