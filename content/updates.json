@@ -1,5 +1,29 @@
 [
   {
+    "id": "2026-12-03-eguren-los-reyes-rojos-1911",
+    "poemId": "source-review-eguren-los-reyes-rojos",
+    "publishedAt": "2026-12-03T21:40:59Z",
+    "title": "Los reyes rojos — José María Eguren",
+    "description": "Read Eguren’s complete 1911 Spanish text, preserving “dos” from the first printing and documenting its later variant.",
+    "evidence": "https://github.com/dmoliveira/ai-poems/actions/runs/47205631440"
+  },
+  {
+    "id": "2026-12-03-liiv-ta-lendab-mesipuu-poole-1909",
+    "poemId": "source-review-liiv-ta-lendab-mesipuu-poole",
+    "publishedAt": "2026-12-03T21:40:59Z",
+    "title": "Ta lendab mesipuu poole — Juhan Liiv",
+    "description": "Read Liiv’s shorter Estonian reading from the 1909 collection; the expanded 1910 variant is documented.",
+    "evidence": "https://github.com/dmoliveira/ai-poems/actions/runs/47205631440"
+  },
+  {
+    "id": "2026-12-03-cavalcanti-perchio-non-spero-1902",
+    "poemId": "source-review-cavalcanti-perchio-non-spero",
+    "publishedAt": "2026-12-03T21:40:59Z",
+    "title": "Perch’ io non spero di tornar già mai — Guido Cavalcanti",
+    "description": "Read Cavalcanti’s complete 46-line ballata from Ercole Rivalta’s 1902 edition.",
+    "evidence": "https://github.com/dmoliveira/ai-poems/actions/runs/47205631440"
+  },
+  {
     "id": "2026-11-29-tahirih-saqi-nama-1918",
     "poemId": "tahirih-saqi-nama-1918",
     "publishedAt": "2026-11-29T22:39:51Z",
