@@ -5359,7 +5359,7 @@ test('historical imports retain complete lines, attribution, and edition caveats
   assert.match(byId('castellana-022').text, /RESPUESTA DE LAS CRIATURAS/);
   assert.match(byId('castellana-022').text, /ESPOSO/);
   assert.ok(associatedPlaces(byId('castellana-072')).includes('Venezuela'));
-  assert.equal(byId('castellana-086').country, 'Cuba');
+  assert.deepEqual(associatedPlaces(byId('castellana-086')), ['Cuba', 'Spain']);
   assert.match(byId('american-1922-00332').text, /^Done at Atlanta[\s\S]*O Silent God/);
   assert.match(byId('american-1922-00332').text, /In silence, O Silent God\.\nSelah!$/);
   assert.equal(byId('american-1922-00659').author, 'Claude McKay');
@@ -9590,11 +9590,21 @@ test('Francis and Jacopone originals retain reviewed editions and separate witne
 });
 test('reviewed poet associations preserve sources, texts and legacy place filters', () => {
   const cases = [
-    { id: 'castellana-072', authorId: 'andres-bello', years: '1781–1865', places: ['Venezuela', 'England', 'Chile'], source: 'https://www.gutenberg.org/files/65880/65880-h/65880-h.htm#P072', sourceTitle: 'Project Gutenberg · Las cien mejores poesías, 1910, no. 72', contextSource: 'https://uchile.cl/presentacion/historia/rectores-de-la-u-de-chile/andres-bello-lopez-1843-1865', digest: '17497bcd8cbbb154613010d62bb98115e0a8045ba32327bab819cca81565ce68' },
-    { id: 'american-1922-00633', authorId: 'r-nathaniel-dett', years: '1882–1943', places: ['United States', 'Canada'], source: 'https://www.gutenberg.org/cache/epub/11986/pg11986-images.html#id00633', sourceTitle: 'Project Gutenberg · The Book of American Negro Poetry (1922)', contextSource: 'https://www.lva.virginia.gov/collections/dvb/bio/dett-r-nathaniel', digest: '0c0cdd668007b3e124c75e54c4464651daee41a1e78b62c4765bbad306abcf01' },
+    { id: 'castellana-072', authorId: 'andres-bello', years: '1781–1865', places: ['Venezuela', 'England', 'Chile'], source: 'https://www.gutenberg.org/files/65880/65880-h/65880-h.htm#P072', sourceTitle: 'Project Gutenberg · Las cien mejores poesías, 1910, no. 72', contextSource: 'https://uchile.cl/presentacion/historia/rectores-de-la-u-de-chile/andres-bello-lopez-1843-1865', contextSourceTitle: 'Universidad de Chile · Andrés Bello biography', digest: '17497bcd8cbbb154613010d62bb98115e0a8045ba32327bab819cca81565ce68' },
+    { id: 'american-1922-00633', authorId: 'r-nathaniel-dett', years: '1882–1943', places: ['United States', 'Canada'], source: 'https://www.gutenberg.org/cache/epub/11986/pg11986-images.html#id00633', sourceTitle: 'Project Gutenberg · The Book of American Negro Poetry (1922)', contextSource: 'https://www.lva.virginia.gov/collections/dvb/bio/dett-r-nathaniel', contextSourceTitle: 'Library of Virginia · R. Nathaniel Dett biography', digest: '0c0cdd668007b3e124c75e54c4464651daee41a1e78b62c4765bbad306abcf01' },
+    { id: 'castellana-073', authorId: 'jose-maria-heredia', years: '1803–1839', places: ['Cuba', 'Mexico'], source: 'https://www.gutenberg.org/files/65880/65880-h/65880-h.htm#P073', sourceTitle: 'Project Gutenberg · Las cien mejores poesías, 1910, no. 73', contextSource: 'https://historia-hispanica.rah.es/biografias/21735-jose-maria-heredia-y-campuzano', contextSourceTitle: 'Real Academia de la Historia · José María Heredia y Campuzano biography', creationPlace: 'Niagara Falls (Canadian side)', digest: '8578bc77bd8f701dae44593612140e27ac5c6f432ec6f9810ab6c50e61bbd6af' },
+    { id: 'castellana-086', authorId: 'gertrudis-gomez-de-avellaneda', years: '1814–1873', places: ['Cuba', 'Spain'], source: 'https://www.gutenberg.org/files/65880/65880-h/65880-h.htm#P086', sourceTitle: 'Project Gutenberg · Las cien mejores poesías, 1910, no. 86', contextSource: 'https://www.cervantesvirtual.com/portales/gertrudis_gomez_de_avellaneda/biografia', contextSourceTitle: 'Biblioteca Virtual Miguel de Cervantes · Gertrudis Gómez de Avellaneda biography', digest: '10d8960db200217175e759f2379f6faef39432d760693e936ff79ae765820d7d' },
   ];
-  const original = poems.map(p => p.id === cases[0].id ? { ...p, country: 'Venezuela' } : p.id === cases[1].id ? { ...p, country: 'United States' } : p);
-  for (const { id, authorId, years, places, source, sourceTitle, contextSource, digest } of cases) {
+  const originalCountries = new Map([
+    ['castellana-072', 'Venezuela'],
+    ['american-1922-00633', 'United States'],
+    ['castellana-073', 'Cuba'],
+    ['castellana-086', 'Cuba'],
+  ]);
+  const original = poems.map(poem => originalCountries.has(poem.id)
+    ? { ...poem, country: originalCountries.get(poem.id) }
+    : poem);
+  for (const { id, authorId, years, places, source, sourceTitle, contextSource, contextSourceTitle, creationPlace, digest } of cases) {
     const poem = poems.find(p => p.id === id);
     assert.equal(poem.authorId, authorId);
     assert.equal(poem.authorYears, years);
@@ -9602,16 +9612,18 @@ test('reviewed poet associations preserve sources, texts and legacy place filter
     assert.equal(poem.source, source);
     assert.equal(poem.sourceTitle, sourceTitle);
     assert.equal(poem.contextSource, contextSource);
+    assert.equal(poem.contextSourceTitle, contextSourceTitle);
     assert.equal(poem.rights, 'Historical original in a pre-1931 edition; public domain in the United States. Check local law before reuse.');
     assert.equal(createHash('sha256').update(poem.text).digest('hex'), digest);
     assert.deepEqual(poem.translations, []);
     assert.equal(poem.year, null);
     assert.equal(poem.yearLabel, 'Composition date not established');
-    assert.equal(poem.creationPlace, undefined);
-    assert.match(poem.context, /places describe the poet, not necessarily where this poem was written/);
+    assert.equal(poem.creationPlace, creationPlace);
+    assert.match(poem.context, /These places describe the poet, not necessarily where this poem was written/);
+    if (id === 'castellana-073') assert.match(poem.context, /composed this ode at the Canadian Falls/);
     const page = renderPoem(poem, poems, '/ai-poems/');
     assert.ok(page.includes(`href="${escapeHtml(contextSource)}"`));
-    assert.match(page, /<dt>Created in<\/dt><dd>Not established<\/dd>/);
+    assert.ok(page.includes(`<dt>Created in</dt><dd>${escapeHtml(creationPlace || 'Not established')}</dd>`));
     const poet = groupPoets(poems).find(group => group.id === authorId);
     assert.ok(renderPoet(poet, '/ai-poems/').includes(escapeHtml(years)));
     for (const place of places) {
@@ -9620,8 +9632,8 @@ test('reviewed poet associations preserve sources, texts and legacy place filter
       assert.equal(contextualCounts(poems, { author: poem.author }).country.get(place), expectedCount, `${id}: ${place}`);
     }
   }
-  for (const place of ['Venezuela', 'United States']) assert.equal(filterPoems(poems, { country: place }).length, filterPoems(original, { country: place }).length);
-  for (const place of ['England', 'Chile', 'Canada']) assert.equal(filterPoems(poems, { country: place }).length, filterPoems(original, { country: place }).length + 1);
+  for (const place of ['Venezuela', 'United States', 'Cuba']) assert.equal(filterPoems(poems, { country: place }).length, filterPoems(original, { country: place }).length);
+  for (const place of ['England', 'Chile', 'Canada', 'Mexico', 'Spain']) assert.equal(filterPoems(poems, { country: place }).length, filterPoems(original, { country: place }).length + 1);
   const home = renderHome(poems, '/ai-poems/');
   for (const code of ['ca', 'cl']) assert.ok(home.includes(`/ai-poems/assets/flags/${code}.svg`));
 });

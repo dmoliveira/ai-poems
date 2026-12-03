@@ -9299,7 +9299,13 @@ test('reviewed poet places have matching counts, sources and static reader pages
     await page.getByText(totalText).waitFor();
     await page.locator('#countries .more-countries summary').click();
   }
-  for (const [place, author] of [['England', 'Andrés Bello'], ['Venezuela', 'Andrés Bello'], ['United States', 'R. Nathaniel Dett']]) {
+  for (const [place, author] of [
+    ['England', 'Andrés Bello'],
+    ['Venezuela', 'Andrés Bello'],
+    ['United States', 'R. Nathaniel Dett'],
+    ['Mexico', 'José María Heredia'],
+    ['Spain', 'Gertrudis Gómez de Avellaneda'],
+  ]) {
     const params = new URLSearchParams({ country: place, author });
     await page.goto(`${base}?${params}#explore`);
     const count = filterPoems(poems, { country: place, author }).length;
@@ -9311,13 +9317,18 @@ test('reviewed poet places have matching counts, sources and static reader pages
 
   const staticContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const staticPage = await staticContext.newPage();
-  for (const [id, years] of [['castellana-072', '1781–1865'], ['american-1922-00633', '1882–1943']]) {
+  for (const [id, years, creationPlace] of [
+    ['castellana-072', '1781–1865', 'Not established'],
+    ['american-1922-00633', '1882–1943', 'Not established'],
+    ['castellana-073', '1803–1839', 'Niagara Falls (Canadian side)'],
+    ['castellana-086', '1814–1873', 'Not established'],
+  ]) {
     const poem = poems.find(p => p.id === id);
     await staticPage.goto(`${base}poems/${id}/`);
     assert.equal(await staticPage.locator('#original-panel .verse').textContent(), poem.text);
     assert.equal(await staticPage.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
     assert.equal(await staticPage.getByRole('link', { name: `${poem.contextSourceTitle} ↗` }).getAttribute('href'), poem.contextSource);
-    assert.equal(await staticPage.locator('.context-card dt').evaluateAll(items => items.find(item => item.textContent === 'Created in')?.nextElementSibling?.textContent), 'Not established');
+    assert.equal(await staticPage.locator('.context-card dt').evaluateAll(items => items.find(item => item.textContent === 'Created in')?.nextElementSibling?.textContent), creationPlace);
     assert.match(await staticPage.locator('.story').textContent(), /places describe the poet, not necessarily where this poem was written/);
     await staticPage.getByRole('link', { name: poem.author, exact: true }).click();
     assert.equal(new URL(staticPage.url()).pathname, `/ai-poems/poets/${poem.authorId}/`);
