@@ -2186,6 +2186,57 @@ test('Pondal 1886 reading supports Galician search, source links and no-JavaScri
   await fallback.close();
 });
 
+test('Pondal Queixumes batch searches and renders all nine complete Galician readings', async () => {
+  const ids = [
+    'pondal-queixumes-1886-pol-o-baixo',
+    'pondal-queixumes-1886-pois-eu-aborrezo',
+    'pondal-queixumes-1886-podes-deter',
+    'pondal-queixumes-1886-muitas-veces',
+    'pondal-queixumes-1886-que-barba',
+    'pondal-queixumes-1886-morrer-brando-leito',
+    'pondal-queixumes-1886-africanas-prayas',
+    'pondal-queixumes-1886-nhai-fonte',
+    'pondal-queixumes-1886-camelle-baixos',
+  ];
+  const selected = ids.map(id => poems.find(poem => poem.id === id));
+  assert.ok(selected.every(Boolean));
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  for (const poem of selected) {
+    await page.goto(base);
+    await page.getByText(totalText, { exact: true }).waitFor();
+    await page.locator('#filter-summary').click();
+    await page.getByLabel('Original language').selectOption('Galician');
+    await page.getByLabel('Search the poetry library').fill(poem.title);
+    const count = filterPoems(poems, { language: 'Galician', query: poem.title }).length;
+    await page.getByText(`${count} ${count === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
+    await page.locator(`#results a[href$="/poems/${poem.id}/"]`).click();
+    assert.equal(await page.locator('#original-panel .verse').textContent(), poem.text);
+    assert.equal(await page.locator('#original-panel .verse').getAttribute('lang'), 'gl');
+    assert.equal(await page.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+    assert.equal(await page.getByRole('link', { name: poem.contextSourceTitle }).getAttribute('href'), poem.contextSource);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), poem.id);
+  }
+  await context.close();
+
+  const fallback = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  const staticPage = await fallback.newPage();
+  await staticPage.goto(base);
+  await staticPage.locator('#complete-index summary').click();
+  for (const poem of selected) {
+    assert.equal(await staticPage.locator(`#index-original-Galician a[href$="/poems/${poem.id}/"]`).count(), 1, poem.id);
+  }
+  for (const poem of selected) {
+    assert.equal((await staticPage.goto(`${base}poems/${poem.id}/`)).status(), 200);
+    assert.equal(await staticPage.locator('#original-panel .verse').textContent(), poem.text);
+    assert.equal(await staticPage.locator('#original-panel .verse').getAttribute('lang'), 'gl');
+    assert.equal(await staticPage.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+    assert.ok(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), poem.id);
+  }
+  await fallback.close();
+});
+
 test('Galician classics support preference, canonical search, saved state and static readers', async () => {
   const selected = poems.filter(poem => poem.id.startsWith('recognized-galician-classics-'));
   assert.equal(selected.length, 3);
