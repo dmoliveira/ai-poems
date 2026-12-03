@@ -2213,7 +2213,7 @@ test('additional Galician classics preserve complete 1880 readings and work boun
 test('Pondal 1886 lyric preserves the complete source reading and 4+2 stanza break', () => {
   const poem = poems.find(item => item.id === 'pondal-queixumes-1886-mazarico');
   assert.ok(poem);
-  assert.equal(poems.filter(item => item.id.startsWith('pondal-queixumes-1886-')).length, 1);
+  assert.equal(poems.filter(item => item.id.startsWith('pondal-queixumes-1886-')).length, 10);
   assert.equal(poem.title, 'Ou mazarico que cantas,');
   assert.equal(lineCount(poem), 6);
   assert.deepEqual(poem.text.split('\n\n').map(stanza => stanza.split('\n').length), [4, 2]);
@@ -2247,6 +2247,85 @@ test('Pondal 1886 lyric preserves the complete source reading and 4+2 stanza bre
   assert.ok(html.includes(escapeHtml(poem.source)));
   assert.ok(html.includes(escapeHtml(poem.contextSource)));
   assert.match(execFileSync('python3', ['scripts/import-pondal-queixumes-1886.py', '--check'], { encoding: 'utf8' }), /Verified 1 historical reading/);
+});
+
+test('Pondal Queixumes 1886 batch preserves nine complete, distinct source readings', () => {
+  const ids = [
+    'pondal-queixumes-1886-pol-o-baixo',
+    'pondal-queixumes-1886-pois-eu-aborrezo',
+    'pondal-queixumes-1886-podes-deter',
+    'pondal-queixumes-1886-muitas-veces',
+    'pondal-queixumes-1886-que-barba',
+    'pondal-queixumes-1886-morrer-brando-leito',
+    'pondal-queixumes-1886-africanas-prayas',
+    'pondal-queixumes-1886-nhai-fonte',
+    'pondal-queixumes-1886-camelle-baixos',
+  ];
+  const selected = ids.map(id => poems.find(poem => poem.id === id));
+  assert.ok(selected.every(Boolean));
+  assert.equal(selected.length, 9);
+  assert.equal(new Set(selected.map(poem => poem.id)).size, 9);
+  assert.deepEqual(selected.map(poem => poem.title), [
+    'Pol-o baixo cantando,',
+    'E pois eu aborrezo',
+    'Podes deter un pouco,',
+    'Muitas veces nos matos nativos,',
+    'Que barba non cuidada!',
+    'Morrer en brando leito,',
+    'Das africanas prayas vecinas,',
+    "N' hay unha fonte,",
+    'De Camelle os baixos son,',
+  ]);
+  assert.deepEqual(selected.map(lineCount), [28, 32, 42, 30, 50, 32, 14, 30, 8]);
+  assert.deepEqual(selected.map(poem => poem.text.split('\n\n').map(stanza => stanza.split('\n').length)), [
+    [14, 14], [10, 12, 10], [8, 6, 8, 6, 8, 6], [14, 16], [16, 16, 18],
+    [12, 8, 6, 6], [6, 8], [15, 15], [8],
+  ]);
+  assert.deepEqual(selected.map(poem => createHash('sha256').update(poem.text).digest('hex')), [
+    '5fa53678180d3b27cc5868b496f793ba6adc3be7f5ad562e16677fc66eb59d1d',
+    'b240eb82522544d3814e17d49198232cad8b15b045a47c21c682403c95e09ac7',
+    '78d87bdefabf596f7588f4910c466864091b0913cd76e96fcbd643d067866126',
+    '438a0a2d760b6949a5effd70dec186fc21ee428dd171fcac31c0182e52953b85',
+    '53b2ca013640dd62c50799cd22e0530f6b407dfa7b6ece9e6784df478917702b',
+    'f00417f464dda7229cb0db51d3d16c724115dea0978fae1f247947df2eb37858',
+    'd99f3c631267b7874d8fe8df1b6486be4ef5b3e9118dab0e48fcf6369e8d312e',
+    'faad51d9a0c49ab8fd913211f824d2387d22beed8596662558e3398f098e70fe',
+    '0546e960964eb8a9eb2d46364b4f1196665d43a932fdf65a1d8bac6bc0f55126',
+  ]);
+  const pondal = poems.filter(poem => poem.authorId === 'eduardo-pondal');
+  assert.equal(pondal.length, 10);
+  assert.equal(pondal.filter(poem => poem.id === 'pondal-queixumes-1886-mazarico').length, 1);
+  assert.equal(pondal.filter(poem => poem.title === 'Ou mazarico que cantas,').length, 1);
+  assert.equal(new Set(pondal.map(poem => normalize(poem.title))).size, 10);
+
+  const scan = 'https://archive.org/download/ling-liter-gal-pondal-font-queixumes-dos-pinos-pondal-livro/LING-Liter-gal-Pondal-Font-QUEIXUMES%20DOS%20PINOS-PONDAL_Livro.pdf';
+  for (const [index, poem] of selected.entries()) {
+    assert.equal(poem.author, 'Eduardo Pondal');
+    assert.equal(poem.authorYears, '1835–1917');
+    assert.equal(poem.country, 'Spain');
+    assert.equal(poem.language, 'Galician');
+    assert.equal(poem.lang, 'gl');
+    assert.equal(poem.year, 1886);
+    assert.match(poem.yearLabel, /1886 printing · not necessarily composition date/);
+    assert.equal(poem.creationPlace, undefined);
+    assert.deepEqual(poem.themes, []);
+    assert.deepEqual(poem.translations, []);
+    assert.equal(poem.source, `${scan}#page=${[14, 16, 18, 20, 22, 24, 26, 28, 30][index]}`);
+    assert.match(poem.context, /complete, separately bounded lyric.*untitled in the witness/s);
+    assert.match(poem.rights, /public domain in the United States.*Galiciana catalogs this 1886 printing.*check local law/);
+    assert.ok(filterPoems([poem], { language: 'Galician', query: poem.title }).includes(poem));
+    assert.ok(filterPoems([poem], { language: 'Galician', query: poem.text.split('\n')[0] }).includes(poem));
+    const html = renderPoem(poem, poems, '/ai-poems/');
+    assert.ok(html.includes(`class="verse" lang="gl" dir="ltr">${escapeHtml(poem.text)}`));
+    assert.ok(html.includes(escapeHtml(poem.source)));
+    assert.ok(html.includes(escapeHtml(poem.contextSource)));
+  }
+  assert.match(selected[7].context, /second stanza begins on p\. 23 and continues across the page turn/);
+  assert.match(selected[8].context, /blank p\. 26.*Ou mazarico.*p\. 27/);
+  assert.match(
+    execFileSync('python3', ['scripts/import-pondal-queixumes-1886-additional.py', '--check'], { encoding: 'utf8' }),
+    /Verified 9 historical readings/,
+  );
 });
 
 test('Galician classics preserve three complete 1863 readings and source boundaries', () => {
