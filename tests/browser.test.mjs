@@ -153,6 +153,40 @@ test('Lampman readings support search and complete 1888-witness static readers',
   await fallback.close();
 });
 
+test('Lampman’s 1894 Atlantic poem supports title-variant search and static reading', async () => {
+  const poem = poems.find(item => item.id === 'recognized-lampman-1894-city-of-end-of-things');
+  assert.ok(poem);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  for (const query of [poem.title, ...poem.searchAliases]) {
+    await page.goto(base);
+    await page.getByText(totalText, { exact: true }).waitFor();
+    await page.getByLabel('Search the poetry library').fill(query);
+    const count = filterPoems(poems, { query }).length;
+    await page.getByText(`${count} ${count === 1 ? 'poem' : 'poems'} found`, { exact: true }).waitFor();
+    const result = page.locator(`#results a[href$="/poems/${poem.id}/"]`);
+    await result.waitFor();
+    await result.click();
+    assert.equal(await page.locator('#original-panel .verse').textContent(), poem.text);
+    assert.equal(await page.locator('#original-panel .verse').getAttribute('lang'), 'en');
+    assert.equal(await page.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+    assert.equal(await page.getByRole('link', { name: poem.contextSourceTitle }).getAttribute('href'), poem.contextSource);
+    assert.match(await page.locator('body').textContent(), /leafless tracts.*dismal tracts/s);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  }
+  await context.close();
+
+  const fallback = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  const staticPage = await fallback.newPage();
+  assert.equal((await staticPage.goto(`${base}poems/${poem.id}/`)).status(), 200);
+  assert.equal(await staticPage.locator('#original-panel .verse').textContent(), poem.text);
+  assert.equal(await staticPage.locator('#original-panel .verse').getAttribute('lang'), 'en');
+  assert.equal(await staticPage.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+  assert.ok(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await fallback.close();
+});
+
 test('Edward Thomas 1917 poems support mobile discovery and static readers', async () => {
   const ids = ['the-owl', 'in-memoriam', 'adlestrop', 'lights-out', 'aspens']
     .map(key => `edward-thomas-1917-${key}`);
