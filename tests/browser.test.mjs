@@ -9280,6 +9280,34 @@ test('Francis and Jacopone originals support search, sources, saved data and sta
   await staticContext.close();
 });
 
+test('Thompson’s Hound of Heaven supports Faith discovery and complete static reading', async () => {
+  const poem = poems.find(item => item.id === 'francis-thompson-hound-of-heaven-1893');
+  assert.ok(poem);
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(`${base}?theme=Faith#explore`);
+  const count = filterPoems(poems, { theme: 'Faith' }).length;
+  await page.getByText(`${count} poems found`, { exact: true }).waitFor();
+  await page.locator(`#results a[href$="/poems/${poem.id}/"]`).click();
+  assert.equal(await page.locator('#original-panel .verse').textContent(), poem.text);
+  assert.equal(await page.locator('#original-panel .verse').getAttribute('lang'), 'en');
+  assert.equal(await page.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+  assert.equal(await page.getByRole('link', { name: `${poem.contextSourceTitle} ↗` }).getAttribute('href'), poem.contextSource);
+  assert.ok((await page.locator('.source-note').textContent()).includes(poem.rights));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await context.close();
+
+  const staticContext = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  const staticPage = await staticContext.newPage();
+  assert.equal((await staticPage.goto(`${base}poems/${poem.id}/`)).status(), 200);
+  assert.equal(await staticPage.locator('#original-panel .verse').textContent(), poem.text);
+  assert.equal(await staticPage.getByRole('link', { name: poem.sourceTitle }).getAttribute('href'), poem.source);
+  assert.equal(await staticPage.getByRole('link', { name: `${poem.contextSourceTitle} ↗` }).getAttribute('href'), poem.contextSource);
+  assert.ok((await staticPage.locator('.source-note').textContent()).includes(poem.rights));
+  assert.ok(await staticPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await staticContext.close();
+});
+
 test('reviewed poet places have matching counts, sources and static reader pages', async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
