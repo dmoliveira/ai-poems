@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-05-dolores-veintimilla-quejas-1866",
+    "poemId": "dolores-veintimilla-quejas-1866",
+    "publishedAt": "2026-12-05T10:30:53Z",
+    "title": "¡Quejas! — Dolores Veintimilla",
+    "description": "Read Veintimilla’s complete 1866 Spanish printing, preserving its historical spelling; the distinct 1908 reading is documented as comparison evidence.",
+    "evidence": "https://github.com/dmoliveira/ai-poems/actions/runs/47507997932"
+  },
+  {
     "id": "2026-12-03-eguren-los-reyes-rojos-1911",
     "poemId": "source-review-eguren-los-reyes-rojos",
     "publishedAt": "2026-12-03T21:40:59Z",
