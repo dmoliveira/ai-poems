@@ -164,6 +164,29 @@ test('Eguren, Liiv, and Cavalcanti readings preserve three historical witnesses'
   assert.match(execFileSync('python3', ['scripts/import-source-review-three-poems.py', '--check'], { encoding: 'utf8' }), /Verified 3 source-reviewed readings/);
 });
 
+test('Veintimilla Quejas preserves the complete 1866 witness and discloses later variants', () => {
+  const poem = poems.find(item => item.id === 'dolores-veintimilla-quejas-1866');
+  assert.ok(poem);
+  assert.equal(poem.title, '¡Quejas!');
+  assert.deepEqual([poem.country, poem.language, poem.lang, poem.form], ['Ecuador', 'Spanish', 'es', 'Lyric']);
+  assert.equal(lineCount(poem), 32);
+  assert.deepEqual(poem.text.split('\n\n').map(stanza => stanza.split('\n').length), [8, 8, 8, 8]);
+  assert.match(poem.text, /Se abria apénas soñadora el alma/);
+  assert.match(poem.text, /Como la hoja en el árbol vacilé\./);
+  assert.match(poem.text, /I era él quien lo arrancaba de mi pecho,/);
+  assert.match(poem.text, /Vivia de su vida apasionada/);
+  assert.match(poem.text, /¿Por qué tan presto me olvidara el vil\?/);
+  assert.match(poem.text, /I amarle pude delirante, loca!!!/);
+  assert.match(poem.context, /1908.*“aprisionada”.*“olvidaba”/);
+  assert.match(poem.context, /texts are not blended|readings are not blended/i);
+  assert.equal(poem.source, 'https://es.wikisource.org/wiki/P%C3%A1gina:Lira_ecuatoriana.djvu/54');
+  assert.match(poem.contextSource, /archive\.org\/details\/producciones-literarias-dolores-veintimilla/);
+  assert.match(poem.rights, /public domain in the United States.*check local law/);
+  assert.deepEqual(poem.translations, []);
+  assert.ok(filterPoems([poem], { query: 'Quejas' }).includes(poem));
+  assert.match(execFileSync('python3', ['scripts/import-veintimilla-quejas-1866.py', '--check'], { encoding: 'utf8' }), /Verified 1 source-reviewed reading/);
+});
+
 test('Venezuela, Wales, and Czechia readings retain complete, distinct source texts', () => {
   const keys = [
     'bello-el-anauco', 'bello-a-un-saman', 'bello-victoria-bailen',
