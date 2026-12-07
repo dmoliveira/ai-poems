@@ -10179,6 +10179,7 @@ test('additional individual or batched JSON files extend the catalogue', async t
 });
 test('RSS updates are valid, stable, safely escaped and point to real poems', async () => {
   const updates = JSON.parse(await readFile('content/updates.json', 'utf8'));
+  assert.ok(updates.some(update => update.poemId === 'raphael-patkanian-capital-youth-1881'));
   assert.ok(updates.some(update => update.poemId === 'raphael-patkanian-araxes-1881'));
   const feed = renderFeed(updates, poems);
   assert.equal(feed, renderFeed(updates.toReversed(), poems), 'feed order does not depend on ledger order');

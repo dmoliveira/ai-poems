@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-07-raphael-patkanian-capital-youth-1881",
+    "poemId": "raphael-patkanian-capital-youth-1881",
+    "publishedAt": "2026-12-07T10:04:36Z",
+    "title": "Մայրաքաղաքում կրթած հայ երիտասարդ — Raphael Patkanian",
+    "description": "Read Patkanian’s complete 30-line Armenian original from the 1881 printing, preserving its historical spelling, lineation, and mixed French and Russian phrases.",
+    "evidence": "https://github.com/dmoliveira/ai-poems/actions/runs/47793905137"
+  },
+  {
     "id": "2026-12-07-raphael-patkanian-araxes-1881",
     "poemId": "raphael-patkanian-araxes-1881",
     "publishedAt": "2026-12-07T03:57:33Z",
