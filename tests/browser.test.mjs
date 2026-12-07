@@ -55,8 +55,9 @@ test('Tahirih-attributed Persian saqi-nama searches and renders its complete RTL
   await fallback.close();
 });
 
-test('Source-reviewed Eguren, Liiv, Cavalcanti, Veintimilla, and Patkanian records render complete mobile readers', async () => {
+test('Source-reviewed Crapsey, Eguren, Liiv, Cavalcanti, Veintimilla, and Patkanian records render complete mobile readers', async () => {
   const ids = [
+    'adelaide-crapsey-november-night-1922',
     'source-review-eguren-los-reyes-rojos',
     'source-review-liiv-ta-lendab-mesipuu-poole',
     'source-review-cavalcanti-perchio-non-spero',
