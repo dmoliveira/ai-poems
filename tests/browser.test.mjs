@@ -55,12 +55,13 @@ test('Tahirih-attributed Persian saqi-nama searches and renders its complete RTL
   await fallback.close();
 });
 
-test('Source-reviewed Eguren, Liiv, Cavalcanti, and Veintimilla records render complete mobile readers', async () => {
+test('Source-reviewed Eguren, Liiv, Cavalcanti, Veintimilla, and Patkanian records render complete mobile readers', async () => {
   const ids = [
     'source-review-eguren-los-reyes-rojos',
     'source-review-liiv-ta-lendab-mesipuu-poole',
     'source-review-cavalcanti-perchio-non-spero',
     'dolores-veintimilla-quejas-1866',
+    'raphael-patkanian-araxes-1881',
   ];
   const selected = ids.map(id => poems.find(poem => poem.id === id));
   assert.ok(selected.every(Boolean));
