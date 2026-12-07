@@ -187,6 +187,46 @@ test('Veintimilla Quejas preserves the complete 1866 witness and discloses later
   assert.match(execFileSync('python3', ['scripts/import-veintimilla-quejas-1866.py', '--check'], { encoding: 'utf8' }), /Verified 1 source-reviewed reading/);
 });
 
+test('Patkanian Araxes preserves the complete 1881 Armenian witness, not its manuscript variants', () => {
+  const poem = poems.find(item => item.id === 'raphael-patkanian-araxes-1881');
+  assert.ok(poem);
+  assert.equal(poem.title, 'Արաքսի արտասունքը');
+  assert.deepEqual([poem.country, poem.language, poem.lang, poem.direction, poem.form], ['Armenia', 'Armenian', 'hy', 'ltr', 'Lyric']);
+  assert.equal(poem.year, 1881);
+  assert.equal(poem.yearLabel, 'Printed 1881 · composition date not established');
+  assert.equal(lineCount(poem), 96);
+  assert.deepEqual(poem.text.split('\n\n').map(stanza => stanza.split('\n').length), Array(24).fill(4));
+  assert.match(poem.text, /^Մայր Արաքսի ափերով\nՔայլամոլոր գընում եմ,/);
+  assert.match(poem.text, /Ըստրկօրէն կրում է\nԳայթակղիչի կուռ շղթան։/);
+  assert.match(poem.text, /Ես հայ՝ հայիս կըճանչնամ/);
+  assert.doesNotMatch(poem.text, /Ըստրկորեն տանում է|Ես հայ հայիս կճանչնամ/);
+  assert.match(poem.text, /Առաջ սողաց մոլեգին։$/);
+  assert.match(poem.context, /24 quatrains.*before the ornamental divider/s);
+  assert.match(poem.context, /1881.*not the poem’s composition/);
+  assert.match(poem.context, /no manuscript-only text/);
+  assert.equal(poem.source, 'https://play.google.com/books/reader?id=99QsAQAAMAAJ&pg=PA20');
+  assert.match(poem.contextSource, /art365\.am/);
+  assert.match(poem.rights, /public domain in the United States.*check local law/);
+  assert.deepEqual(poem.translations, []);
+  assert.ok(readingLanguages.includes('Armenian'));
+  assert.ok(filterPoems([poem], { query: 'Արաքսի արտասուքը' }).includes(poem));
+  assert.ok(filterPoems([poem], { query: 'Tears of the Araxes' }).includes(poem));
+
+  const fold = text => String(text || '').normalize('NFKD').toLowerCase()
+    .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
+  const titleKeys = new Set([fold(poem.title), fold('Tears of the Araxes')]);
+  const opening = fold(poem.text.split('\n').slice(0, 2).join(' '));
+  for (const other of poems.filter(item => item.id !== poem.id)) {
+    const titles = [other.title, ...(other.searchAliases || []), ...other.translations.map(item => item.title)];
+    assert.ok(!titles.some(title => titleKeys.has(fold(title))), `${poem.id} title duplicates ${other.id}`);
+    for (const text of [other.text, ...other.translations.map(item => item.text)]) {
+      assert.ok(!fold(text).includes(opening), `${poem.id} opening overlaps ${other.id}`);
+    }
+  }
+
+  assert.match(execFileSync('python3', ['scripts/import-patkanian-araxes-1881.py', '--check'], { encoding: 'utf8' }), /Verified 1 source-reviewed reading/);
+});
+
 test('Venezuela, Wales, and Czechia readings retain complete, distinct source texts', () => {
   const keys = [
     'bello-el-anauco', 'bello-a-un-saman', 'bello-victoria-bailen',
