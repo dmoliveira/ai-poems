@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-07-adelaide-crapsey-november-night-1922",
+    "poemId": "adelaide-crapsey-november-night-1922",
+    "publishedAt": "2026-12-07T21:07:18Z",
+    "title": "November Night — Adelaide Crapsey",
+    "description": "Read Crapsey’s complete five-line cinquain from the 1922 Knopf printing, preserving its spelling and lineation; the composition date is not established.",
+    "evidence": "https://github.com/dmoliveira/ai-poems/actions/runs/47916211271"
+  },
+  {
     "id": "2026-12-07-raphael-patkanian-capital-youth-1881",
     "poemId": "raphael-patkanian-capital-youth-1881",
     "publishedAt": "2026-12-07T10:04:36Z",
