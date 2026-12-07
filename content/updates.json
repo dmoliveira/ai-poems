@@ -1,5 +1,13 @@
 [
   {
+    "id": "2026-12-07-raphael-patkanian-araxes-1881",
+    "poemId": "raphael-patkanian-araxes-1881",
+    "publishedAt": "2026-12-07T03:57:33Z",
+    "title": "Արաքսի արտասունքը — Raphael Patkanian",
+    "description": "Read Patkanian’s 1881 Armenian printed witness in 24 quatrains, preserving historical spelling and lineation.",
+    "evidence": "https://github.com/dmoliveira/ai-poems/actions/runs/47743674086"
+  },
+  {
     "id": "2026-12-05-dolores-veintimilla-quejas-1866",
     "poemId": "dolores-veintimilla-quejas-1866",
     "publishedAt": "2026-12-05T10:30:53Z",
